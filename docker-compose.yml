@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fitgpt
+      POSTGRES_PASSWORD: fitgpt
+      POSTGRES_DB: fitgpt
+    ports:
+      - "5432:5432"
+    volumes:
+      - fitgpt-db:/var/lib/postgresql/data
+
+  api:
+    build: ./backend
+    depends_on:
+      - db
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgres://fitgpt:fitgpt@db:5432/fitgpt
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+    ports:
+      - "4000:4000"
+    command: sh -c "npm run migrate && npm run seed && npm start"
+
+volumes:
+  fitgpt-db:

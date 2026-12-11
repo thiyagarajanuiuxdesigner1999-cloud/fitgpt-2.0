@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "FitGPT",
+    "slug": "fitgpt",
+    "scheme": "fitgpt",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0A0B",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "app.fitgpt.mobile",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSMotionUsageDescription": "FitGPT counts your steps to track your daily activity goal."
+      }
+    },
+    "android": {
+      "package": "app.fitgpt.mobile",
+      "permissions": ["android.permission.ACTIVITY_RECOGNITION"]
+    },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": { "typedRoutes": false }
+  }
+}
