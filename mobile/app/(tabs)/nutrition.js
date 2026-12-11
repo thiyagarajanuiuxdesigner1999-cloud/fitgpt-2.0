@@ -30,6 +30,10 @@ export default function Nutrition() {
   return (
     <Screen>
       <Text style={T.display}>Nutrition</Text>
+      <View style={[s.row, { gap: 10 }]}>
+        <Button style={{ flex: 1 }} title="Scan meal" icon="camera" onPress={() => router.push('/scan')} />
+        <Button style={{ flex: 1 }} kind="secondary" title="AI recipes" icon="book-open" onPress={() => router.push('/recipes')} />
+      </View>
       <Card style={{ backgroundColor: '#1a1209' }}>
         <View style={[s.row, { gap: 18 }]}>
           <Ring size={124} stroke={12} value={totals.kcal / t.kcal}>

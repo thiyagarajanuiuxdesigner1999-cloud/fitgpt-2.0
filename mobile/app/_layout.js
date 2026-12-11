@@ -28,6 +28,7 @@ function Gate() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
       <Stack.Screen name="workout/[day]" options={{ gestureEnabled: false }} />
       <Stack.Screen name="food-search" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

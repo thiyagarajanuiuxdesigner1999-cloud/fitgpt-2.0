@@ -146,3 +146,34 @@ CREATE TABLE IF NOT EXISTS coach_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS coach_user_time ON coach_messages(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS sleep_logs (
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  wake_date  DATE NOT NULL,              -- the morning you woke up
+  bed_time   TIMESTAMPTZ NOT NULL,
+  wake_time  TIMESTAMPTZ NOT NULL,
+  quality    INT CHECK (quality BETWEEN 1 AND 5),
+  PRIMARY KEY (user_id, wake_date),
+  CHECK (wake_time > bed_time)
+);
+
+CREATE TABLE IF NOT EXISTS challenges (
+  id          BIGSERIAL PRIMARY KEY,
+  title       TEXT NOT NULL,
+  metric      TEXT NOT NULL CHECK (metric IN ('steps','workouts')),
+  target      INT NOT NULL,
+  start_date  DATE NOT NULL,
+  end_date    DATE NOT NULL,
+  join_code   TEXT NOT NULL UNIQUE,
+  is_public   BOOLEAN NOT NULL DEFAULT false,
+  created_by  BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (end_date >= start_date)
+);
+
+CREATE TABLE IF NOT EXISTS challenge_members (
+  challenge_id BIGINT NOT NULL REFERENCES challenges(id) ON DELETE CASCADE,
+  user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  joined_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (challenge_id, user_id)
+);

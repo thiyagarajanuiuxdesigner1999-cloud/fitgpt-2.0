@@ -70,9 +70,9 @@ export default function Home() {
       </Card>
 
       <View style={[s.row, { justifyContent: 'space-between' }]}>
-        {[['search', 'Log meal', C.accent, () => router.push({ pathname: '/food-search', params: { meal: 'snack' } })],
+        {[['camera', 'Scan meal', C.accent, () => router.push('/scan')],
           ['droplet', '+250 ml', C.water, addWater],
-          ['trending-up', 'Weigh-in', C.protein, () => router.push('/(tabs)/progress')],
+          ['moon', 'Sleep', C.sleep, () => router.push('/sleep')],
           ['zap', 'Ask coach', C.accentLight, () => router.push('/(tabs)/coach')]].map(([ic, l, col, fn]) => (
           <Pressable key={l} onPress={fn} style={{ alignItems: 'center', gap: 6 }}>
             <Tile icon={ic} color={col} size={52} /><Text style={T.caption}>{l}</Text>

@@ -22,6 +22,18 @@ const { exercises, foods } = require('./seed-data');
       );
     }
   }
+  // A public monthly steps challenge anyone can join
+  const now = new Date();
+  const y = now.getUTCFullYear(), m = now.getUTCMonth();
+  const start = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+  const end = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+  const month = now.toLocaleString('en', { month: 'long', timeZone: 'UTC' });
+  const days = Number(end.slice(8));
+  await pool.query(
+    `INSERT INTO challenges (title, metric, target, start_date, end_date, join_code, is_public)
+     VALUES ($1,'steps',$2,$3,$4,$5,true) ON CONFLICT (join_code) DO NOTHING`,
+    [`10K Steps ${month}`, days * 10000, start, end, `STEPS${y}${String(m + 1).padStart(2, '0')}`]
+  );
   console.log(`Seeded ${exercises.length} exercises and ${foods.length} foods`);
   await pool.end();
 })().catch((e) => {

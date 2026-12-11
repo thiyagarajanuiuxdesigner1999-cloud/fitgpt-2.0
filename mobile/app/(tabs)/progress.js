@@ -102,6 +102,18 @@ export default function Progress() {
       )}
 
       <View style={[s.row, { gap: 12 }]}>
+        {[['moon', 'Sleep', 'Log & trends', C.sleep, '/sleep'], ['award', 'Challenges', 'Compete with friends', C.accent, '/challenges']].map(([ic, l, sub, col, to]) => (
+          <Pressable key={l} style={{ flex: 1 }} onPress={() => router.push(to)}>
+            <Card style={{ gap: 8 }}>
+              <Feather name={ic} size={20} color={col} />
+              <Text style={T.titleS}>{l}</Text>
+              <Text style={T.caption}>{sub}</Text>
+            </Card>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={[s.row, { gap: 12 }]}>
         <Stat icon="calendar" label="Workouts" value={d.workouts.count} />
         <Stat icon="clock" label="Avg session" value={d.workouts.avgMinutes} unit="min" />
       </View>

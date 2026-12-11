@@ -2,7 +2,8 @@ const router = require('express').Router();
 const { z } = require('zod');
 const { query } = require('../db');
 const { ah, parse, localDate, dateSchema, HttpError, num } = require('../lib/http');
-const { getActivePlan, nutritionTotals } = require('../lib/queries');
+const { getActivePlan, getProfile, nutritionTotals } = require('../lib/queries');
+const ai = require('../lib/ai');
 
 const MEALS = ['post_workout', 'breakfast', 'lunch', 'snack', 'dinner'];
 
@@ -97,6 +98,60 @@ router.get('/history', ah(async (req, res) => {
     [req.userId, days]
   );
   res.json(rows.map((r) => ({ date: r.d, kcal: r.kcal, proteinG: r.p })));
+}));
+
+// Photo -> list of foods with estimated macros (not saved until the user confirms).
+router.post('/scan', ah(async (req, res) => {
+  const b = parse(z.object({
+    imageBase64: z.string().min(100).max(8_000_000),
+    mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']).default('image/jpeg'),
+  }), req.body);
+  res.json(await ai.scanMeal(b));
+}));
+
+// Log several items at once (e.g. confirmed scan results).
+router.post('/logs/batch', ah(async (req, res) => {
+  const b = parse(z.object({
+    date: dateSchema.optional(),
+    meal: z.enum(MEALS),
+    items: z.array(z.object({
+      name: z.string().trim().min(1).max(80),
+      kcal: z.number().min(0).max(3000),
+      proteinG: z.number().min(0).max(300),
+      carbsG: z.number().min(0).max(500),
+      fatG: z.number().min(0).max(300),
+    })).min(1).max(12),
+  }), req.body);
+  const date = localDate(b.date);
+  for (const it of b.items) {
+    await query(
+      `INSERT INTO meal_logs (user_id, log_date, meal, name, servings, kcal, protein_g, carbs_g, fat_g)
+       VALUES ($1,$2,$3,$4,1,$5,$6,$7,$8)`,
+      [req.userId, date, b.meal, it.name, it.kcal, it.proteinG, it.carbsG, it.fatG]
+    );
+  }
+  res.status(201).json({ logged: b.items.length });
+}));
+
+// AI recipes sized to what the user has left today.
+router.post('/recipes', ah(async (req, res) => {
+  const b = parse(z.object({
+    ingredients: z.array(z.string().trim().min(1).max(40)).min(1).max(15),
+    maxMinutes: z.number().int().min(5).max(120).default(30),
+    date: dateSchema.optional(),
+  }), req.body);
+  const date = localDate(b.date);
+  const [profile, plan, totals] = await Promise.all([getProfile(req.userId), getActivePlan(req.userId), nutritionTotals(req.userId, date)]);
+  const kcalLeft = plan ? Math.max(300, plan.calories - totals.kcal) : 600;
+  res.json(await ai.recipes({
+    ingredients: b.ingredients,
+    maxMinutes: b.maxMinutes,
+    kcalBudget: Math.min(900, kcalLeft),
+    proteinGap: plan ? Math.max(0, plan.proteinG - totals.proteinG) : 30,
+    diet: profile?.dietType || 'non_veg',
+    cuisines: profile?.cuisines || [],
+    allergies: profile?.allergies || [],
+  }));
 }));
 
 module.exports = router;

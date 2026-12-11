@@ -43,3 +43,9 @@ test('coach preflight parses goals and catches crises', () => {
   assert.strictEqual(preflight('I have chest pain during squats').kind, 'medical');
   assert.strictEqual(preflight('what should I eat for dinner?'), null);
 });
+
+test('AI JSON extraction tolerates code fences', () => {
+  const { extractJson } = require('../src/lib/json');
+  assert.deepStrictEqual(extractJson('```json\n{"isFood":true,"items":[]}\n```'), { isFood: true, items: [] });
+  assert.throws(() => extractJson('no json here'));
+});

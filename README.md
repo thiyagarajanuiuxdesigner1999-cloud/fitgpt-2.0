@@ -19,6 +19,10 @@ AI fitness coach for Android and iOS. Personalised training and nutrition plans,
 - **Nutrition:** daily rings and macros, meals by slot, search and log 38 Indian staples, servings, water tracker.
 - **Steps:** live phone pedometer synced to the API, week and month charts, goal, streak.
 - **Progress:** weight log and trend chart, goal progress, best lifts.
+- **AI meal scan:** snap your plate; Claude vision lists each food with portion, calories and macros. Untick or resize items (0.5–2×), then log them in one tap.
+- **AI recipes:** pick what's in your kitchen and a time limit; get up to 3 recipes sized to the calories and protein you have left today, matching your diet and allergies. Works offline with sample recipes when no AI key is set.
+- **Sleep:** log bedtime, wake time and quality; weekly chart, average hours, 7h+ nights and bedtime consistency.
+- **Challenges:** steps or workouts challenges with 6-character join codes, a public monthly 10K-steps challenge, live leaderboard and share-to-invite.
 - **AI coach:**
   - Chat that knows the user's targets and today's intake.
   - Unsafe goals (for example "lose 7 kg in 30 days") get flagged, with safer options.
@@ -80,6 +84,11 @@ Scan the QR code with Expo Go (Android) or the Camera app (iOS). Your phone and 
 | GET / PUT | `/steps` | Step sync and range summary |
 | GET / POST | `/progress`, `/progress/weight` | Weight trend and best lifts |
 | GET / POST / DELETE | `/coach/messages` | AI coach chat |
+| POST | `/nutrition/scan` | Meal photo to foods and macros (Claude vision, 6 MB limit) |
+| POST | `/nutrition/logs/batch` | Log several foods at once |
+| POST | `/nutrition/recipes` | Recipes fitted to today's remaining calories |
+| GET / PUT | `/sleep` | Log a night; weekly summary |
+| GET / POST | `/challenges`, `/challenges/join`, `/challenges/:id` | Create, join by code, leaderboard |
 
 All dates are the phone's local calendar date (`YYYY-MM-DD`), so "today" matches the user's timezone.
 
@@ -87,6 +96,6 @@ All dates are the phone's local calendar date (`YYYY-MM-DD`), so "today" matches
 
 These are designed in Figma but not built yet:
 
-- **Food:** meal photo scan, recipes and grocery list.
-- **Tracking:** form check, body scan and sleep.
-- **Extras:** music integration, challenges and leaderboard, paywall, and the trainer app.
+- **Food:** grocery list from the week's plan.
+- **Tracking:** form check and body scan.
+- **Extras:** music integration, paywall, and the trainer app.

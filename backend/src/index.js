@@ -15,6 +15,8 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({ origin: (process.env.CORS_ORIGINS || '').split(',').filter(Boolean) }));
+// Meal photos are sent as base64; allow larger bodies on that route only.
+app.use('/nutrition/scan', express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '200kb' }));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
@@ -29,6 +31,10 @@ app.use('/exercises', requireAuth, require('./routes/exercises'));
 app.use('/nutrition', requireAuth, require('./routes/nutrition'));
 app.use('/steps', requireAuth, require('./routes/steps'));
 app.use('/progress', requireAuth, require('./routes/progress'));
+app.use('/sleep', requireAuth, require('./routes/sleep'));
+app.use('/challenges', requireAuth, require('./routes/challenges'));
+const aiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 6 });
+app.use(['/nutrition/scan', '/nutrition/recipes'], requireAuth, aiLimiter);
 const coachLimiter = rateLimit({ windowMs: 60 * 1000, limit: 12 });
 app.use('/coach', requireAuth, coachLimiter, require('./routes/coach'));
 
