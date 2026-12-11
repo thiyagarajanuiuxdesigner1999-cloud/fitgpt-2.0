@@ -22,6 +22,10 @@ AI fitness coach for Android and iOS. Personalised training and nutrition plans,
 - **AI meal scan:** snap your plate; Claude vision lists each food with portion, calories and macros. Untick or resize items (0.5–2×), then log them in one tap.
 - **AI recipes:** pick what's in your kitchen and a time limit; get up to 3 recipes sized to the calories and protein you have left today, matching your diet and allergies. Works offline with sample recipes when no AI key is set.
 - **Sleep:** log bedtime, wake time and quality; weekly chart, average hours, 7h+ nights and bedtime consistency.
+- **Grocery list:** one week of groceries sized to your calories, protein, diet and allergies, grouped by aisle. Tick items off in the shop, add your own, share the list on WhatsApp.
+- **AI form check:** take a photo mid-rep from any exercise; get a 1–10 score, what you're doing well, what to fix next set and any safety flags.
+- **Workout music:** six tempo-matched mixes (heavy lifting, Tamil gym hits, Bollywood, cardio, HIIT, cool-down) that open in Spotify, YouTube Music or JioSaavn. Music button in the live workout.
+- **Reminders:** on-device notifications for workouts on your training days, water every 2 hours, bedtime and a Monday weigh-in. Times are editable in Profile; tapping one opens the right screen.
 - **Challenges:** steps or workouts challenges with 6-character join codes, a public monthly 10K-steps challenge, live leaderboard and share-to-invite.
 - **AI coach:**
   - Chat that knows the user's targets and today's intake.
@@ -88,7 +92,11 @@ Scan the QR code with Expo Go (Android) or the Camera app (iOS). Your phone and 
 | POST | `/nutrition/logs/batch` | Log several foods at once |
 | POST | `/nutrition/recipes` | Recipes fitted to today's remaining calories |
 | GET / PUT | `/sleep` | Log a night; weekly summary |
+| GET / POST / PATCH / DELETE | `/grocery`, `/grocery/generate`, `/grocery/:id`, `/grocery/checked` | Weekly grocery list |
+| POST | `/workouts/form-check` | Photo of a lift to form feedback (Claude vision) |
 | GET / POST | `/challenges`, `/challenges/join`, `/challenges/:id` | Create, join by code, leaderboard |
+
+AI endpoints (scan, recipes, grocery, form check) are limited to 6 calls a minute per user.
 
 All dates are the phone's local calendar date (`YYYY-MM-DD`), so "today" matches the user's timezone.
 
@@ -96,6 +104,5 @@ All dates are the phone's local calendar date (`YYYY-MM-DD`), so "today" matches
 
 These are designed in Figma but not built yet:
 
-- **Food:** grocery list from the week's plan.
-- **Tracking:** form check and body scan.
-- **Extras:** music integration, paywall, and the trainer app.
+- **Tracking:** body scan, Apple Health and Google Fit sync.
+- **Extras:** paywall and subscriptions, and the trainer app.

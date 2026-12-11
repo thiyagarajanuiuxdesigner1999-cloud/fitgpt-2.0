@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -22,6 +24,15 @@ function Gate() {
       router.replace('/(tabs)');
     }
   }, [loading, user, segments, router]);
+
+  // Tapping a reminder opens the screen it is about.
+  useEffect(() => {
+    if (Platform.OS === 'web' || !user?.onboarded) return;
+    const go = (resp) => { const url = resp?.notification.request.content.data?.url; if (url) router.push(url); };
+    Notifications.getLastNotificationResponseAsync().then(go);
+    const sub = Notifications.addNotificationResponseReceivedListener(go);
+    return () => sub.remove();
+  }, [user?.onboarded, router]);
 
   if (loading) return <Loading />;
   return (

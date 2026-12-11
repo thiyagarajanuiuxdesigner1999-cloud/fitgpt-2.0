@@ -12,7 +12,10 @@
       "bundleIdentifier": "app.fitgpt.mobile",
       "supportsTablet": false,
       "infoPlist": {
-        "NSMotionUsageDescription": "FitGPT counts your steps to track your daily activity goal."
+        "NSMotionUsageDescription": "FitGPT counts your steps to track your daily activity goal.",
+        "LSApplicationQueriesSchemes": [
+          "spotify"
+        ]
       }
     },
     "android": {
@@ -29,6 +32,12 @@
         {
           "cameraPermission": "FitGPT uses the camera to recognise the food on your plate.",
           "photosPermission": "FitGPT reads a meal photo you choose to estimate its calories."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FF6A00"
         }
       ]
     ],

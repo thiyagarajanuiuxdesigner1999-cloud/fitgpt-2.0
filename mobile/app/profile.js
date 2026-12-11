@@ -1,15 +1,19 @@
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Screen, Card, IconButton, Button, s } from '../src/ui';
 import { C, T } from '../src/theme';
 import { api } from '../src/api';
 import { useAuth } from '../src/auth';
+import RemindersCard from '../src/RemindersCard';
+import { clearReminders } from '../src/reminders';
 
 const GOAL = { build_muscle: 'Build lean muscle', lose_fat: 'Lose fat', get_fit: 'Get fitter', endurance: 'Endurance' };
 
 export default function Profile() {
   const router = useRouter();
-  const { profile, plan, signOut } = useAuth();
+  const { profile, plan, signOut: authSignOut } = useAuth();
+  const signOut = async () => { await clearReminders(); authSignOut(); };
   if (!profile) return null;
 
   const del = () => Alert.alert('Delete account?', 'This permanently removes your workouts, meals and progress. It cannot be undone.', [
@@ -38,6 +42,16 @@ export default function Profile() {
           ['Training', `${profile.trainingDays.length} days · ${profile.sessionMinutes} min`],
           ['Steps', `${plan?.stepGoal.toLocaleString()} / day`]].map(([l, v]) => (
           <View key={l} style={[s.row, { justifyContent: 'space-between' }]}><Text style={T.bodyS}>{l}</Text><Text style={[T.label, { color: C.text }]}>{v}</Text></View>
+        ))}
+      </Card>
+      <RemindersCard trainingDays={profile.trainingDays} />
+      <Card style={{ gap: 4 }}>
+        {[['shopping-cart', 'Grocery list', '/grocery'], ['music', 'Workout music', '/music'], ['award', 'Challenges', '/challenges']].map(([ic, l, to]) => (
+          <Pressable key={l} onPress={() => router.push(to)} style={[s.row, { paddingVertical: 10 }]}>
+            <Feather name={ic} size={18} color={C.accent} />
+            <Text style={[T.body, { flex: 1, color: C.text }]}>{l}</Text>
+            <Feather name="chevron-right" size={18} color={C.text3} />
+          </Pressable>
         ))}
       </Card>
       <Button kind="secondary" title="Redo setup" icon="refresh-cw" onPress={() => router.push('/onboarding')} />

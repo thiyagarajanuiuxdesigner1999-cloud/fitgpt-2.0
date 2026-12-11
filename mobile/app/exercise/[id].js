@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Screen, Card, IconButton, Pill, Loading, s } from '../../src/ui';
+import { Screen, Card, IconButton, Button, Pill, Loading, s } from '../../src/ui';
 import { C, T } from '../../src/theme';
 import { api } from '../../src/api';
 
@@ -37,6 +37,7 @@ export default function Exercise() {
           <Text style={T.numM}>{e.best.weightKg} kg × {e.best.reps} <Text style={T.bodyS}>· est. 1RM {e.best.est1rm} kg</Text></Text>
         ) : <Text style={T.bodyS}>Log this exercise to see your best.</Text>}
       </Card>
+      <Button title="Check my form with AI" icon="camera" onPress={() => router.push({ pathname: '/form-check', params: { exercise: e.name } })} />
     </Screen>
   );
 }

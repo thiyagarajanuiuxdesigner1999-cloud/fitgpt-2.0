@@ -131,7 +131,7 @@ export default function LiveWorkout() {
           <Text style={T.caption}>{session.name} · Exercise {idx + 1} of {session.exercises.length}</Text>
           <Text style={T.numM}>{fmt(elapsed)}</Text>
         </View>
-        <View style={{ width: 40 }} />
+        <IconButton icon="music" onPress={() => router.push('/music')} />
       </View>
       <View style={[s.row, { gap: 4 }]}>
         {session.exercises.map((e, i) => (
@@ -142,6 +142,10 @@ export default function LiveWorkout() {
       <View>
         <Text style={T.titleL}>{ex.name}</Text>
         <Text style={T.bodyS}>Target {ex.sets} × {ex.reps} · {ex.muscles.join(', ')}</Text>
+        <Pressable onPress={() => router.push({ pathname: '/form-check', params: { exercise: ex.name } })} style={[s.row, { marginTop: 6 }]}>
+          <Feather name="camera" size={14} color={C.accent} />
+          <Text style={[T.label, { color: C.accent }]}>Check my form</Text>
+        </Pressable>
       </View>
 
       {rest > 0 && (

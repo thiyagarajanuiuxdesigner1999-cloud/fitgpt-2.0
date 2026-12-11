@@ -34,6 +34,7 @@ export default function Nutrition() {
         <Button style={{ flex: 1 }} title="Scan meal" icon="camera" onPress={() => router.push('/scan')} />
         <Button style={{ flex: 1 }} kind="secondary" title="AI recipes" icon="book-open" onPress={() => router.push('/recipes')} />
       </View>
+      <Button kind="secondary" title="Grocery list for the week" icon="shopping-cart" onPress={() => router.push('/grocery')} />
       <Card style={{ backgroundColor: '#1a1209' }}>
         <View style={[s.row, { gap: 18 }]}>
           <Ring size={124} stroke={12} value={totals.kcal / t.kcal}>

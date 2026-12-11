@@ -177,3 +177,14 @@ CREATE TABLE IF NOT EXISTS challenge_members (
   joined_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (challenge_id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS grocery_items (
+  id         BIGSERIAL PRIMARY KEY,
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  qty        TEXT NOT NULL DEFAULT '',
+  category   TEXT NOT NULL DEFAULT 'Other',
+  checked    BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS grocery_user ON grocery_items(user_id, checked);

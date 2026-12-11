@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { z } = require('zod');
 const { query } = require('../db');
 const { ah, parse, HttpError, num } = require('../lib/http');
+const ai = require('../lib/ai');
 
 async function ownWorkout(userId, id) {
   const { rows } = await query('SELECT * FROM workouts WHERE id=$1 AND user_id=$2', [id, userId]);
@@ -42,6 +43,16 @@ router.post('/', ah(async (req, res) => {
   const { name } = parse(z.object({ name: z.string().trim().min(1).max(60) }), req.body);
   const { rows } = await query('INSERT INTO workouts (user_id, name) VALUES ($1,$2) RETURNING *', [req.userId, name]);
   res.status(201).json(rows[0]);
+}));
+
+// One photo of a lift -> coaching feedback. Must come before '/:id' routes.
+router.post('/form-check', ah(async (req, res) => {
+  const b = parse(z.object({
+    exercise: z.string().trim().min(2).max(60),
+    imageBase64: z.string().min(100).max(8_000_000),
+    mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']).default('image/jpeg'),
+  }), req.body);
+  res.json(await ai.formCheck(b));
 }));
 
 router.get('/:id', ah(async (req, res) => {

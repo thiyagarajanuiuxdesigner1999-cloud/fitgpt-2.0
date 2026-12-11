@@ -49,3 +49,13 @@ test('AI JSON extraction tolerates code fences', () => {
   assert.deepStrictEqual(extractJson('```json\n{"isFood":true,"items":[]}\n```'), { isFood: true, items: [] });
   assert.throws(() => extractJson('no json here'));
 });
+
+test('offline grocery list respects diet', () => {
+  const { staticGrocery } = require('../src/lib/grocery-static');
+  const names = (d) => staticGrocery({ diet: d, calories: 2900 }).map((i) => i.name).join('|');
+  assert.match(names('non_veg'), /Chicken/);
+  assert.doesNotMatch(names('veg'), /Chicken|Eggs/);
+  assert.doesNotMatch(names('vegan'), /Milk|Curd|Paneer|Eggs/);
+  assert.doesNotMatch(names('jain'), /Onion|garlic/i);
+  assert.match(staticGrocery({ diet: 'veg', calories: 2900 }).find((i) => i.name === 'Paneer').qty, /0\.8 kg/);
+});

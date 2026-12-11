@@ -3,6 +3,7 @@
 const { z } = require('zod');
 const { HttpError } = require('./http');
 const { extractJson } = require('./json');
+const { staticGrocery } = require('./grocery-static');
 
 const enabled = () => !!process.env.ANTHROPIC_API_KEY;
 
@@ -88,4 +89,53 @@ async function recipes({ ingredients, maxMinutes, kcalBudget, proteinGap, diet, 
   return parsed.data;
 }
 
-module.exports = { scanMeal, recipes, extractJson, enabled };
+const groceryShape = z.object({
+  items: z.array(z.object({ name: z.string().min(1).max(60), qty: z.string().max(40), category: z.string().max(30) })).min(1).max(60),
+});
+
+async function grocery({ diet, cuisines, allergies, calories, proteinG }) {
+  if (!enabled()) return { items: staticGrocery({ diet, calories }), offline: true };
+  const text = await claude({
+    system:
+      'You plan weekly Indian grocery shopping for a fitness app user. Build ONE week of groceries for one person. ' +
+      `Diet: ${diet}. Avoid: ${allergies.join(', ') || 'nothing'}. Cuisines: ${cuisines.join(', ') || 'any Indian'}. ` +
+      `Daily target about ${calories} kcal and ${proteinG} g protein, so include enough protein sources. ` +
+      'Use quantities as sold in Indian shops (kg, g, L, dozen, bunch, pcs). Categories: Protein, Grains, Vegetables, Fruit, Dairy, Nuts & seeds, Pantry. ' +
+      'Reply ONLY with JSON: {"items":[{"name","qty","category"}]} with 15-35 items.',
+    content: 'Make my grocery list for this week.',
+    maxTokens: 1500,
+  });
+  const parsed = groceryShape.safeParse(extractJson(text));
+  if (!parsed.success) throw new HttpError(502, 'AI returned an unexpected answer, please try again');
+  return parsed.data;
+}
+
+const formShape = z.object({
+  isExercise: z.boolean(),
+  score: z.number().int().min(1).max(10).nullable(),
+  summary: z.string().max(300),
+  good: z.array(z.string().max(160)).max(4),
+  fixes: z.array(z.string().max(200)).max(4),
+  safety: z.string().max(200).nullable().optional(),
+});
+
+async function formCheck({ exercise, imageBase64, mediaType }) {
+  if (!enabled()) throw new HttpError(503, 'Form check needs the AI service. Add ANTHROPIC_API_KEY on the server.');
+  const text = await claude({
+    system:
+      'You are a certified strength coach reviewing ONE photo of a person doing an exercise. Judge only what is visible in a single frame ' +
+      '(joint angles, spine position, bar or dumbbell path, foot placement, depth). Be specific and encouraging; never shame the body. ' +
+      'Do not diagnose injuries. If posture looks risky, say what to change and suggest lighter weight or a coach. ' +
+      'Reply ONLY with JSON: {"isExercise": boolean, "score": 1-10 or null, "summary", "good": [..], "fixes": [..], "safety": string or null}. ' +
+      'If the photo does not show someone exercising, set isExercise false, score null and explain in summary.',
+    content: [
+      { type: 'image', source: { type: 'base64', media_type: mediaType, data: imageBase64 } },
+      { type: 'text', text: `Exercise: ${exercise}. Check my form.` },
+    ],
+  });
+  const parsed = formShape.safeParse(extractJson(text));
+  if (!parsed.success) throw new HttpError(502, 'AI returned an unexpected answer, please try again');
+  return parsed.data;
+}
+
+module.exports = { scanMeal, recipes, grocery, staticGrocery, formCheck, enabled };

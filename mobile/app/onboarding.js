@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { Screen, Button, Bar, Chip, Field, IconButton, Segmented, Card, ErrorText, Ring, Tile, s } from '../src/ui';
 import { C, T } from '../src/theme';
 import { useAuth } from '../src/auth';
+import { loadReminders, applyReminders } from '../src/reminders';
 
 const YEAR = new Date().getFullYear();
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -185,7 +186,12 @@ export default function Onboarding() {
       <ErrorText>{err}</ErrorText>
       {!plan && <Button title={step === 6 ? 'Build my plan' : 'Continue'} icon={step === 6 ? 'zap' : 'arrow-right'} onPress={next} loading={busy}
         disabled={step === 6 && (a.trainingDays.length < 2 || a.trainingDays.length > 6)} />}
-      {plan && <Button title="Start my first week" icon="arrow-right" onPress={() => { finishOnboarding(); router.replace('/(tabs)'); }} />}
+      {plan && <Button title="Start my first week" icon="arrow-right" onPress={() => {
+        finishOnboarding();
+        // Default workout + water reminders; asks for notification permission once.
+        loadReminders().then((r) => applyReminders(r, { trainingDays: a.trainingDays })).catch(() => {});
+        router.replace('/(tabs)');
+      }} />}
     </Screen>
   );
 }
