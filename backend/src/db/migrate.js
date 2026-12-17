@@ -1,10 +1,11 @@
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
-const { pool } = require('./index');
+const { pool, schema } = require('./index');
 
 (async () => {
   const sql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+  if (schema) await pool.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
   await pool.query(sql);
   console.log('Schema applied');
   await pool.end();
