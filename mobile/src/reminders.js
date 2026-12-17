@@ -10,7 +10,7 @@ export const DEFAULT_REMINDERS = {
   weighIn: { on: false },          // Monday 7:30 AM
 };
 
-Notifications.setNotificationHandler({
+if (Platform.OS !== 'web') Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
 

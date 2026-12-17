@@ -1,4 +1,6 @@
 require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -13,8 +15,31 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(helmet());
-app.use(cors({ origin: (process.env.CORS_ORIGINS || '').split(',').filter(Boolean) }));
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      'script-src': ["'self'", "'unsafe-inline'"],
+      'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+      'connect-src': ["'self'"],
+    },
+  },
+}));
+
+// Web app: when the Expo web build exists (mobile/dist), serve it from this same origin.
+// Browser page loads (Accept: text/html) get the single-page app; API calls (fetch, Accept: */*) fall through.
+const webDist = process.env.WEB_DIST || path.resolve(__dirname, '../../mobile/dist');
+if (fs.existsSync(path.join(webDist, 'index.html'))) {
+  app.use(express.static(webDist, { index: false, maxAge: '1h' }));
+  app.get('*', (req, res, next) => {
+    if (!(req.headers.accept || '').includes('text/html')) return next();
+    res.sendFile(path.join(webDist, 'index.html'));
+  });
+  console.log(`Serving web app from ${webDist}`);
+}
+// CORS_ORIGINS: comma-separated web origins. Bare hosts (as Render's blueprint provides) get https:// added.
+const corsOrigins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)
+  .map((o) => (/^https?:\/\//.test(o) ? o : `https://${o}`));
+app.use(cors({ origin: corsOrigins }));
 // Meal photos are sent as base64; allow larger bodies on that route only.
 app.use(['/nutrition/scan', '/workouts/form-check'], express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '200kb' }));

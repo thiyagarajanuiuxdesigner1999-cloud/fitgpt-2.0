@@ -1,0 +1,35 @@
+# Render Blueprint: one free web service (API + Expo web app on the same URL) and a free PostgreSQL database.
+# Render dashboard → New → Blueprint → pick this repo.
+databases:
+  - name: fitgpt-db
+    plan: free
+    databaseName: fitgpt
+    user: fitgpt
+
+services:
+  - type: web
+    name: fitgpt-2
+    runtime: node
+    plan: free
+    buildCommand: >-
+      cd mobile && npm install --legacy-peer-deps && npx expo export -p web &&
+      cd ../backend && npm install --omit=dev
+    startCommand: cd backend && npm run migrate && npm run seed && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fitgpt-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 30d
+      # Optional: set in the Render dashboard to turn on the AI coach, meal scan and form check.
+      # Without it, the app uses its built-in offline coach and sample recipes.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-5-5

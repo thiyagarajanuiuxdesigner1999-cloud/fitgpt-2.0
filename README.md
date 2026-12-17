@@ -65,6 +65,18 @@ Scan the QR code with Expo Go (Android) or the Camera app (iOS). Your phone and 
 
 ## Deploy
 
+### Live web app (one click on Render)
+
+`render.yaml` sets up a free PostgreSQL database and one free web service that serves both the API and the Expo web build from the same URL.
+
+1. In Render, choose **New → Blueprint** and select this repository.
+2. Approve the two resources (`fitgpt-db`, `fitgpt-2`). `JWT_SECRET` is generated for you.
+3. Optional: add `ANTHROPIC_API_KEY` to turn on the AI coach, meal scan and form check.
+
+Run the web build locally with `cd mobile && npm run build:web`; the API serves `mobile/dist` automatically when it exists.
+
+### Separate services
+
 - **API + database:**
   1. On Render, create a PostgreSQL instance and a Web Service from `backend/`.
   2. Use the build command `npm install` and the start command `npm run migrate && npm run seed && npm start`.

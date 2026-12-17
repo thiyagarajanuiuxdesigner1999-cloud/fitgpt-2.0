@@ -43,6 +43,13 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "FitGPT 2.0",
+      "backgroundColor": "#0A0A0B",
+      "themeColor": "#0A0A0B"
     }
   }
 }

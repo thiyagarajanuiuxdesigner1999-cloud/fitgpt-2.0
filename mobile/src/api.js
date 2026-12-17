@@ -1,17 +1,23 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
+// On the web build, the API is served from the same origin as the app, so no URL is needed.
+const sameOrigin = Platform.OS === 'web' && typeof window !== 'undefined' && !/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
+  ? window.location.origin : null;
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || sameOrigin || 'http://localhost:4000').replace(/\/$/, '');
 const KEY = 'fitgpt_token';
 
-// SecureStore isn't available on web; fall back to memory there.
-let memToken = null;
+// SecureStore isn't available on web; use localStorage there so a refresh keeps you signed in.
+const webStore = {
+  get: (k) => { try { return globalThis.localStorage?.getItem(k) ?? null; } catch { return null; } },
+  set: (k, v) => { try { if (v == null) globalThis.localStorage?.removeItem(k); else globalThis.localStorage?.setItem(k, v); } catch {} },
+};
 export async function getToken() {
-  if (Platform.OS === 'web') return memToken;
+  if (Platform.OS === 'web') return webStore.get(KEY);
   return SecureStore.getItemAsync(KEY);
 }
 export async function setToken(t) {
-  if (Platform.OS === 'web') { memToken = t; return; }
+  if (Platform.OS === 'web') { webStore.set(KEY, t || null); return; }
   if (t) await SecureStore.setItemAsync(KEY, t);
   else await SecureStore.deleteItemAsync(KEY);
 }
