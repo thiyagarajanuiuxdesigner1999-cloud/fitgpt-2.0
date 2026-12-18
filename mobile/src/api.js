@@ -4,7 +4,9 @@ import { Platform } from 'react-native';
 // On the web build, the API is served from the same origin as the app, so no URL is needed.
 const sameOrigin = Platform.OS === 'web' && typeof window !== 'undefined' && !/^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)
   ? window.location.origin : null;
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || sameOrigin || 'http://localhost:4000').replace(/\/$/, '');
+// Phone builds (APK) talk to the live server unless EXPO_PUBLIC_API_URL says otherwise; local web dev uses localhost.
+const LIVE_API = 'https://fitgpt-2.onrender.com';
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || sameOrigin || (Platform.OS === 'web' ? 'http://localhost:4000' : LIVE_API)).replace(/\/$/, '');
 const KEY = 'fitgpt_token';
 
 // SecureStore isn't available on web; use localStorage there so a refresh keeps you signed in.
