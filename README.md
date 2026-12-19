@@ -11,7 +11,9 @@ AI fitness coach for Android and iOS. Personalised training and nutrition plans,
 
 ## Features
 
-- **Auth:** sign up, log in, secure token storage, delete account.
+- **Auth:** sign up, log in, secure token storage, delete account, forgot password (6-digit email code), change password. Changing or resetting a password signs out every other device.
+- **Trainer Pro (payments):** first 4 clients free; Trainer Pro unlocks unlimited clients for 30 days per payment via Razorpay (UPI, cards, net banking). Hosted checkout page, signature-checked confirmation, webhook backup, no double counting. Off until Razorpay keys are set.
+- **Privacy Policy and Terms:** public pages at `/privacy` and `/terms` (use the privacy URL in the Play Store listing).
 - **Onboarding (6 steps):** sex and age, height and weight, goal, activity and experience, diet and cuisines, training days. It generates calorie, macro, water and step targets and a weekly split.
 - **Plan engine:** Mifflin-St Jeor TDEE with safe weekly rates (lean bulk at most 0.35 kg/week, cut 0.5 kg/week) and calorie floors.
 - **Home:** today's 4 goals, streak, quick actions, protein tip, workout, nutrition and steps rings.
@@ -47,6 +49,7 @@ npm run migrate
 npm run seed
 npm run dev                 # API on http://localhost:4000
 npm test                    # plan + safety unit tests
+npm run test:int            # API tests against the real database: auth, password reset, payments
 ```
 
 Or run everything in Docker: `docker compose up --build` from the repo root.
@@ -90,6 +93,11 @@ Run the web build locally with `cd mobile && npm run build:web`; the API serves 
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/auth/signup`, `/auth/login` | Account and JWT |
+| POST | `/auth/forgot`, `/auth/reset` | Email a 6-digit code; set a new password with it |
+| POST | `/auth/change-password` | Change password while signed in |
+| GET / POST | `/billing/status`, `/billing/order` | Trainer Pro status; start a Razorpay payment |
+| POST | `/billing/verify`, `/billing/webhook` | Confirm a payment (checkout signature or Razorpay webhook) |
+| GET | `/pay/:orderId`, `/privacy`, `/terms` | Hosted checkout page and legal pages |
 | GET / PUT / DELETE | `/me`, `/me/profile` | Profile and plan (PUT regenerates the plan) |
 | PATCH | `/me/step-goal` | Change the daily step goal |
 | GET | `/today?date=` | Home dashboard in one call |
@@ -117,4 +125,11 @@ All dates are the phone's local calendar date (`YYYY-MM-DD`), so "today" matches
 These are designed in Figma but not built yet:
 
 - **Tracking:** body scan, Apple Health and Google Fit sync.
-- **Extras:** paywall and subscriptions, and the trainer app.
+- **Extras:** automatic renewals for Trainer Pro, and a gym plan for many trainers.
+
+## Turning on email and payments
+
+Both stay safely off until you add keys in Render → fitgpt-2 → Environment:
+
+- **Password reset emails:** create a free [Resend](https://resend.com) account, verify your domain, then set `RESEND_API_KEY` and `MAIL_FROM` (for example `FitGPT <no-reply@yourdomain.com>`).
+- **Payments:** in the [Razorpay dashboard](https://dashboard.razorpay.com), create API keys and set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`. Add a webhook to `https://<your-server>/billing/webhook` for `payment.captured` and `order.paid`, and set its secret as `RAZORPAY_WEBHOOK_SECRET`. Test with Razorpay's test keys first. Change the price with `TRAINER_PRO_PRICE_INR`.

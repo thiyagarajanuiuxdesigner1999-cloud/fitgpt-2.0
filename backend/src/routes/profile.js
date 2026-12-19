@@ -1,3 +1,4 @@
+const { forgetPasswordChange } = require('../middleware/auth');
 const router = require('express').Router();
 const { z } = require('zod');
 const { query, tx } = require('../db');
@@ -70,6 +71,7 @@ router.patch('/step-goal', ah(async (req, res) => {
 
 router.delete('/', ah(async (req, res) => {
   await query('DELETE FROM users WHERE id=$1', [req.userId]);
+  forgetPasswordChange(req.userId);
   res.status(204).end();
 }));
 

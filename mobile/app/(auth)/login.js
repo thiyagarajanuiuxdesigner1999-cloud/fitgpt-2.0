@@ -29,6 +29,7 @@ export default function Login() {
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry={!show} autoComplete="password"
         right={<Feather name={show ? 'eye-off' : 'eye'} size={20} color={C.text3} onPress={() => setShow(!show)} />} />
+      <Text style={[T.bodyS, { color: C.accent, alignSelf: 'flex-end' }]} onPress={() => router.push({ pathname: '/(auth)/forgot', params: { email } })}>Forgot password?</Text>
       <ErrorText>{err}</ErrorText>
       <Button title="Log in" onPress={submit} loading={busy} disabled={!email || !password} />
       <Text style={[T.bodyS, { textAlign: 'center' }]}>

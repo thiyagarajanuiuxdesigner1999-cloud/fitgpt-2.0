@@ -1,17 +1,16 @@
 const { Pool } = require('pg');
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
-});
-
 // DB_SCHEMA lets FitGPT 2.0 share a database with other apps (e.g. FitGPT 1.0 on Render's single free
 // database) while keeping its own tables apart. Unset = the default "public" schema, as before.
 const schema = process.env.DB_SCHEMA;
-if (schema) {
-  if (!/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error('DB_SCHEMA must be a simple lowercase name');
-  pool.on('connect', (client) => client.query(`SET search_path TO ${schema}, public`));
-}
+if (schema && !/^[a-z_][a-z0-9_]*$/.test(schema)) throw new Error('DB_SCHEMA must be a simple lowercase name');
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
+  // Set the schema when each connection opens, so no query can run before it.
+  options: schema ? `-c search_path=${schema},public` : undefined,
+});
 
 const query = (text, params) => pool.query(text, params);
 

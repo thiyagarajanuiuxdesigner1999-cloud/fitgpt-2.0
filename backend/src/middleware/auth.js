@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { HttpError } = require('../lib/http');
+const { query } = require('../db');
 
 function sign(user) {
   return jwt.sign({ sub: String(user.id) }, process.env.JWT_SECRET, {
@@ -7,17 +8,44 @@ function sign(user) {
   });
 }
 
-function requireAuth(req, _res, next) {
+// Remember when each user last changed their password, so sessions from before it can be refused
+// without a database round trip on every request.
+const changedCache = new Map(); // userId -> { at: seconds | 0, until: ms }
+const CACHE_MS = 60 * 1000;
+
+async function passwordChangedAt(userId) {
+  const hit = changedCache.get(userId);
+  if (hit && hit.until > Date.now()) return hit.at;
+  const { rows } = await query('SELECT password_changed_at FROM users WHERE id=$1', [userId]);
+  if (!rows[0]) return null; // account deleted
+  const at = rows[0].password_changed_at ? Math.floor(new Date(rows[0].password_changed_at).getTime() / 1000) : 0;
+  changedCache.set(userId, { at, until: Date.now() + CACHE_MS });
+  return at;
+}
+
+const forgetPasswordChange = (userId) => changedCache.delete(Number(userId));
+
+async function requireAuth(req, _res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return next(new HttpError(401, 'Not signed in'));
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.userId = Number(payload.sub);
-    next();
+    payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
-    next(new HttpError(401, 'Session expired, please sign in again'));
+    return next(new HttpError(401, 'Session expired, please sign in again'));
+  }
+  try {
+    const userId = Number(payload.sub);
+    const changed = await passwordChangedAt(userId);
+    if (changed === null) return next(new HttpError(401, 'Account not found, please sign in again'));
+    // Tokens are issued with whole-second iat; a token from the same second as the change is the new one.
+    if (changed && payload.iat < changed) return next(new HttpError(401, 'Your password was changed. Please sign in again'));
+    req.userId = userId;
+    next();
+  } catch (e) {
+    next(e);
   }
 }
 
-module.exports = { sign, requireAuth };
+module.exports = { sign, requireAuth, forgetPasswordChange };

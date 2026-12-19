@@ -212,3 +212,38 @@ CREATE TABLE IF NOT EXISTS trainer_clients (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS trainer_clients_trainer ON trainer_clients(trainer_id, created_at);
+
+-- Password changes sign out every older session (tokens issued before this time are rejected).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at TIMESTAMPTZ;
+
+-- One active reset code per user. Only a hash of the code is stored.
+CREATE TABLE IF NOT EXISTS password_resets (
+  user_id    BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  code_hash  TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  attempts   INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Trainer Pro: unlimited clients while active_until is in the future.
+CREATE TABLE IF NOT EXISTS subscriptions (
+  user_id      BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  plan         TEXT NOT NULL DEFAULT 'trainer_pro',
+  active_until TIMESTAMPTZ NOT NULL,
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Every payment attempt, so a payment is never applied twice.
+CREATE TABLE IF NOT EXISTS payments (
+  id                  BIGSERIAL PRIMARY KEY,
+  user_id             BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider            TEXT NOT NULL DEFAULT 'razorpay',
+  order_id            TEXT NOT NULL UNIQUE,
+  payment_id          TEXT UNIQUE,
+  plan                TEXT NOT NULL,
+  amount_paise        INT NOT NULL,
+  status              TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created','paid','failed')),
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  paid_at             TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id, created_at);

@@ -35,3 +35,19 @@ services:
         sync: false
       - key: ANTHROPIC_MODEL
         value: claude-sonnet-5-5
+      # Password reset emails (Resend). Set in the Render dashboard; reset emails aren't sent until they are.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Trainer Pro payments (Razorpay). Payments stay off until these are set.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: TRAINER_PRO_PRICE_INR
+        value: "299"
+      - key: PUBLIC_URL
+        value: https://fitgpt-2.onrender.com

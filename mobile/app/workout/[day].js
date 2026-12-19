@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { confirm } from '../../src/confirm';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -91,10 +92,9 @@ export default function LiveWorkout() {
     } catch (e) { setErr(e.message); }
   };
 
-  const quit = () => Alert.alert('End workout?', 'Sets you completed are saved.', [
-    { text: 'Keep going', style: 'cancel' },
-    { text: 'End', style: 'destructive', onPress: () => router.back() },
-  ]);
+  const quit = async () => {
+    if (await confirm('End workout?', 'Sets you completed are saved.', { ok: 'End', destructive: true })) router.back();
+  };
 
   if (summary) {
     return (

@@ -1,4 +1,4 @@
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Screen, Card, IconButton, Button, s } from '../src/ui';
@@ -7,6 +7,7 @@ import { api } from '../src/api';
 import { useAuth } from '../src/auth';
 import RemindersCard from '../src/RemindersCard';
 import { clearReminders } from '../src/reminders';
+import { confirm, notify, openLegal } from '../src/confirm';
 
 const GOAL = { build_muscle: 'Build lean muscle', lose_fat: 'Lose fat', get_fit: 'Get fitter', endurance: 'Endurance' };
 
@@ -16,10 +17,16 @@ export default function Profile() {
   const signOut = async () => { await clearReminders(); authSignOut(); };
   if (!profile) return null;
 
-  const del = () => Alert.alert('Delete account?', 'This permanently removes your workouts, meals and progress. It cannot be undone.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: async () => { await api('/me', { method: 'DELETE' }).catch(() => {}); signOut(); } },
-  ]);
+  const del = async () => {
+    const yes = await confirm('Delete account?', 'This permanently removes your account, workouts, meals, progress and trainer clients. It cannot be undone.', { ok: 'Delete', destructive: true });
+    if (!yes) return;
+    try {
+      await api('/me', { method: 'DELETE' });
+      await signOut();
+    } catch (e) {
+      notify("Couldn't delete your account", `${e.message} Your account has not been deleted. Please try again.`);
+    }
+  };
 
   return (
     <Screen>
@@ -49,6 +56,17 @@ export default function Profile() {
         {[['bar-chart-2', 'Leaderboards', '/leaderboard'], ['users', 'Trainer mode · my clients', '/trainer'], ['shopping-cart', 'Grocery list', '/grocery'], ['music', 'Workout music', '/music'], ['award', 'Challenges', '/challenges']].map(([ic, l, to]) => (
           <Pressable key={l} onPress={() => router.push(to)} style={[s.row, { paddingVertical: 10 }]}>
             <Feather name={ic} size={18} color={C.accent} />
+            <Text style={[T.body, { flex: 1, color: C.text }]}>{l}</Text>
+            <Feather name="chevron-right" size={18} color={C.text3} />
+          </Pressable>
+        ))}
+      </Card>
+      <Card style={{ gap: 4 }}>
+        {[['lock', 'Change password', () => router.push('/change-password')],
+          ['shield', 'Privacy Policy', () => openLegal('privacy')],
+          ['file-text', 'Terms of Service', () => openLegal('terms')]].map(([ic, l, go]) => (
+          <Pressable key={l} onPress={go} style={[s.row, { paddingVertical: 10 }]}>
+            <Feather name={ic} size={18} color={C.text2} />
             <Text style={[T.body, { flex: 1, color: C.text }]}>{l}</Text>
             <Feather name="chevron-right" size={18} color={C.text3} />
           </Pressable>

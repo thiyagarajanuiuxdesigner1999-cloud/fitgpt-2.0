@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { confirm } from '../../src/confirm';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { Screen, Card, Ring, Bar, Button, ErrorText, s } from '../../src/ui';
@@ -18,10 +19,11 @@ export default function Nutrition() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const water = async (ml) => { await api('/nutrition/water', { method: 'POST', body: { ml, date: today() } }).catch(() => {}); load(); };
-  const remove = (item) => Alert.alert('Remove item?', item.name, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Remove', style: 'destructive', onPress: async () => { await api(`/nutrition/logs/${item.id}`, { method: 'DELETE' }).catch(() => {}); load(); } },
-  ]);
+  const remove = async (item) => {
+    if (!(await confirm('Remove item?', item.name, { ok: 'Remove', destructive: true }))) return;
+    try { await api(`/nutrition/logs/${item.id}`, { method: 'DELETE' }); } catch (e) { setErr(e.message); }
+    load();
+  };
 
   if (!d) return <Screen><Text style={T.display}>Nutrition</Text><ErrorText>{err}</ErrorText></Screen>;
   const { targets: t, totals } = d;

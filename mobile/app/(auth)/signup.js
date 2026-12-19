@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { Screen, Field, Button, IconButton, ErrorText, s } from '../../src/ui';
 import { C, T } from '../../src/theme';
 import { useAuth } from '../../src/auth';
+import { openLegal } from '../../src/confirm';
 
 export default function Signup() {
   const router = useRouter();
@@ -37,7 +38,7 @@ export default function Signup() {
         <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1, borderColor: agree ? C.accent : C.borderStrong, backgroundColor: agree ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
           {agree && <Feather name="check" size={14} color={C.onAccent} />}
         </View>
-        <Text style={[T.bodyS, { flex: 1 }]}>I agree to the <Text style={{ color: C.accent }}>Terms of Service</Text> and <Text style={{ color: C.accent }}>Privacy Policy</Text></Text>
+        <Text style={[T.bodyS, { flex: 1 }]}>I agree to the <Text style={{ color: C.accent, textDecorationLine: 'underline' }} onPress={() => openLegal('terms')}>Terms of Service</Text> and <Text style={{ color: C.accent, textDecorationLine: 'underline' }} onPress={() => openLegal('privacy')}>Privacy Policy</Text></Text>
       </Pressable>
       <ErrorText>{err}</ErrorText>
       <Button title="Create account" onPress={submit} loading={busy} />

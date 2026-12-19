@@ -4,6 +4,7 @@ const { z } = require('zod');
 const { query } = require('../db');
 const { ah, parse, HttpError } = require('../lib/http');
 const { buildClientPlan } = require('../lib/trainer-plan');
+const { subscriptionFor } = require('../lib/billing');
 
 // Trainers coach up to 4 clients on the free plan.
 const FREE_CLIENTS = 4;
@@ -35,15 +36,18 @@ const shapeFull = (r) => ({
 });
 
 router.get('/clients', ah(async (req, res) => {
-  const { rows } = await query('SELECT * FROM trainer_clients WHERE trainer_id=$1 ORDER BY created_at DESC', [req.userId]);
-  res.json({ freeLimit: FREE_CLIENTS, used: rows.length, clients: rows.map(shapeSummary) });
+  const [{ rows }, sub] = await Promise.all([
+    query('SELECT * FROM trainer_clients WHERE trainer_id=$1 ORDER BY created_at DESC', [req.userId]),
+    subscriptionFor(req.userId),
+  ]);
+  res.json({ freeLimit: FREE_CLIENTS, used: rows.length, plan: sub.plan, activeUntil: sub.activeUntil, unlimited: sub.active, clients: rows.map(shapeSummary) });
 }));
 
 router.post('/clients', ah(async (req, res) => {
   const b = parse(clientSchema, req.body);
   const { rows: cnt } = await query('SELECT count(*)::int n FROM trainer_clients WHERE trainer_id=$1', [req.userId]);
-  if (cnt[0].n >= FREE_CLIENTS) {
-    throw new HttpError(402, `The free plan includes ${FREE_CLIENTS} clients. Add a paid client slot to coach more.`, { code: 'client_limit', freeLimit: FREE_CLIENTS });
+  if (cnt[0].n >= FREE_CLIENTS && !(await subscriptionFor(req.userId)).active) {
+    throw new HttpError(402, `The free plan includes ${FREE_CLIENTS} clients. Upgrade to Trainer Pro to coach more.`, { code: 'client_limit', freeLimit: FREE_CLIENTS });
   }
   const c = {
     sex: b.sex, age: b.age, height_cm: b.heightCm, weight_kg: b.weightKg, goal: b.goal, level: b.level,

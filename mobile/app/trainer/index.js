@@ -17,7 +17,8 @@ export default function TrainerClients() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   if (!d && !err) return <Loading />;
-  const full = d && d.used >= d.freeLimit;
+  const full = d && !d.unlimited && d.used >= d.freeLimit;
+  const until = d?.activeUntil ? new Date(d.activeUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const add = () => router.push(full ? '/trainer/limit' : '/trainer/new');
 
   return (
@@ -33,13 +34,26 @@ export default function TrainerClients() {
       <ErrorText>{err}</ErrorText>
       {d && (
         <>
-          <Card style={[s.row, { gap: 12 }]}>
-            <Feather name="users" size={18} color={C.info} />
-            <View style={{ flex: 1 }}>
-              <Text style={T.titleS}>{d.used} of {d.freeLimit} free client slots used</Text>
-              <Text style={T.caption}>{full ? 'Add a paid slot to coach more clients.' : `${d.freeLimit - d.used} free slot${d.freeLimit - d.used === 1 ? '' : 's'} left.`}</Text>
-            </View>
-          </Card>
+          {d.unlimited ? (
+            <Pressable onPress={() => router.push('/trainer/limit')}>
+              <Card style={[s.row, { gap: 12 }]}>
+                <Feather name="award" size={18} color={C.accent} />
+                <View style={{ flex: 1 }}>
+                  <Text style={T.titleS}>Trainer Pro · unlimited clients</Text>
+                  <Text style={T.caption}>{d.used} client{d.used === 1 ? '' : 's'} · active until {until}</Text>
+                </View>
+                <Feather name="chevron-right" size={18} color={C.text3} />
+              </Card>
+            </Pressable>
+          ) : (
+            <Card style={[s.row, { gap: 12 }]}>
+              <Feather name="users" size={18} color={C.info} />
+              <View style={{ flex: 1 }}>
+                <Text style={T.titleS}>{d.used} of {d.freeLimit} free client slots used</Text>
+                <Text style={T.caption}>{full ? 'Upgrade to Trainer Pro to coach more clients.' : `${d.freeLimit - d.used} free slot${d.freeLimit - d.used === 1 ? '' : 's'} left.`}</Text>
+              </View>
+            </Card>
+          )}
           {d.clients.length === 0 ? (
             <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 28 }}>
               <Feather name="user-plus" size={32} color={C.accent} />

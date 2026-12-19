@@ -31,6 +31,12 @@ export function AuthProvider({ children }) {
     await refresh();
   }, [refresh]);
 
+  // Used after a password reset or change: the server returns a fresh token.
+  const applyToken = useCallback(async (token) => {
+    await setToken(token);
+    await refresh();
+  }, [refresh]);
+
   // During onboarding we keep user.onboarded false until the user has seen their plan.
   const saveProfile = useCallback(async (answers, { finish = true } = {}) => {
     const { profile, plan } = await api('/me/profile', { method: 'PUT', body: answers });
@@ -42,7 +48,7 @@ export function AuthProvider({ children }) {
     setState((s) => ({ ...s, user: { ...s.user, onboarded: true } }));
   }, []);
 
-  const value = useMemo(() => ({ ...state, signIn, signOut, refresh, saveProfile, finishOnboarding }), [state, signIn, signOut, refresh, saveProfile, finishOnboarding]);
+  const value = useMemo(() => ({ ...state, signIn, signOut, refresh, saveProfile, finishOnboarding, applyToken }), [state, signIn, signOut, refresh, saveProfile, finishOnboarding, applyToken]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 

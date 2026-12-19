@@ -25,6 +25,11 @@ app.use(helmet({
   },
 }));
 
+// Public Privacy Policy and Terms (needed for the app stores). Before the web app so they aren't swallowed by it.
+app.use(require('./routes/legal'));
+const billing = require('./routes/billing');
+app.use('/pay', billing.page);
+
 // Web app: when the Expo web build exists (mobile/dist), serve it from this same origin.
 // Browser page loads (Accept: text/html) get the single-page app; API calls (fetch, Accept: */*) fall through.
 const webDist = process.env.WEB_DIST || path.resolve(__dirname, '../../mobile/dist');
@@ -40,6 +45,8 @@ if (fs.existsSync(path.join(webDist, 'index.html'))) {
 const corsOrigins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)
   .map((o) => (/^https?:\/\//.test(o) ? o : `https://${o}`));
 app.use(cors({ origin: corsOrigins }));
+// Razorpay webhook needs the raw body for its signature, so it goes before the JSON parser.
+app.use('/billing/webhook', billing.webhook);
 // Meal photos are sent as base64; allow larger bodies on that route only.
 app.use(['/nutrition/scan', '/workouts/form-check'], express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '200kb' }));
@@ -64,6 +71,7 @@ app.use('/sleep', requireAuth, require('./routes/sleep'));
 app.use('/grocery', requireAuth, require('./routes/grocery'));
 app.use('/challenges', requireAuth, require('./routes/challenges'));
 app.use('/leaderboard', requireAuth, require('./routes/leaderboard'));
+app.use('/billing', billing.api);
 const trainer = require('./routes/trainer');
 app.use('/trainer', requireAuth, trainer.router);
 // Public plan links that trainers share with clients (no login).
