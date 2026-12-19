@@ -63,6 +63,11 @@ app.use('/progress', requireAuth, require('./routes/progress'));
 app.use('/sleep', requireAuth, require('./routes/sleep'));
 app.use('/grocery', requireAuth, require('./routes/grocery'));
 app.use('/challenges', requireAuth, require('./routes/challenges'));
+app.use('/leaderboard', requireAuth, require('./routes/leaderboard'));
+const trainer = require('./routes/trainer');
+app.use('/trainer', requireAuth, trainer.router);
+// Public plan links that trainers share with clients (no login).
+app.use('/shared-plan', rateLimit({ windowMs: 60 * 1000, limit: 30 }), trainer.shared);
 const coachLimiter = rateLimit({ windowMs: 60 * 1000, limit: 12 });
 app.use('/coach', requireAuth, coachLimiter, require('./routes/coach'));
 

@@ -16,6 +16,8 @@ function Gate() {
   useEffect(() => {
     if (loading) return;
     const group = segments[0];
+    // Plan links that trainers share open for anyone, signed in or not.
+    if (group === 'plan') return;
     if (!user) {
       if (group !== '(auth)') router.replace('/(auth)/welcome');
     } else if (!user.onboarded) {

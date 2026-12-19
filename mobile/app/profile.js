@@ -46,7 +46,7 @@ export default function Profile() {
       </Card>
       <RemindersCard trainingDays={profile.trainingDays} />
       <Card style={{ gap: 4 }}>
-        {[['shopping-cart', 'Grocery list', '/grocery'], ['music', 'Workout music', '/music'], ['award', 'Challenges', '/challenges']].map(([ic, l, to]) => (
+        {[['bar-chart-2', 'Leaderboards', '/leaderboard'], ['users', 'Trainer mode · my clients', '/trainer'], ['shopping-cart', 'Grocery list', '/grocery'], ['music', 'Workout music', '/music'], ['award', 'Challenges', '/challenges']].map(([ic, l, to]) => (
           <Pressable key={l} onPress={() => router.push(to)} style={[s.row, { paddingVertical: 10 }]}>
             <Feather name={ic} size={18} color={C.accent} />
             <Text style={[T.body, { flex: 1, color: C.text }]}>{l}</Text>

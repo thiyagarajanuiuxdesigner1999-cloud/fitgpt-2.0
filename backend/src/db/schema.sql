@@ -188,3 +188,27 @@ CREATE TABLE IF NOT EXISTS grocery_items (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS grocery_user ON grocery_items(user_id, checked);
+
+-- Trainer mode: a trainer's clients and the weekly plan FitGPT drafted for each.
+CREATE TABLE IF NOT EXISTS trainer_clients (
+  id          BIGSERIAL PRIMARY KEY,
+  trainer_id  BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  phone       TEXT NOT NULL DEFAULT '',
+  age         INT NOT NULL,
+  sex         TEXT NOT NULL CHECK (sex IN ('male','female','other')),
+  height_cm   NUMERIC(5,1) NOT NULL,
+  weight_kg   NUMERIC(5,1) NOT NULL,
+  goal        TEXT NOT NULL CHECK (goal IN ('lose_fat','build_muscle','strength','get_fit')),
+  level       TEXT NOT NULL CHECK (level IN ('beginner','intermediate','advanced')),
+  days        INT NOT NULL CHECK (days BETWEEN 2 AND 6),
+  session_min INT NOT NULL CHECK (session_min BETWEEN 20 AND 120),
+  location    TEXT NOT NULL CHECK (location IN ('gym','home')),
+  diet        TEXT NOT NULL CHECK (diet IN ('veg','egg','non_veg','vegan')),
+  injuries    TEXT[] NOT NULL DEFAULT '{}',
+  notes       TEXT NOT NULL DEFAULT '',
+  plan        JSONB NOT NULL,
+  share_token TEXT NOT NULL UNIQUE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS trainer_clients_trainer ON trainer_clients(trainer_id, created_at);

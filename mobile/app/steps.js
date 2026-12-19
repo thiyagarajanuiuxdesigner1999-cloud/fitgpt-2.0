@@ -31,6 +31,7 @@ export default function Steps() {
       <View style={s.row}>
         <IconButton icon="chevron-left" onPress={() => router.back()} />
         <Text style={[T.titleL, { flex: 1 }]}>Steps</Text>
+        <Button small kind="secondary" title="Leaderboard" icon="bar-chart-2" onPress={() => router.push('/leaderboard')} />
       </View>
       <Card style={{ alignItems: 'center', backgroundColor: '#0f1a19' }}>
         <Ring size={200} stroke={14} value={steps / d.stepGoal} color={C.steps}>
