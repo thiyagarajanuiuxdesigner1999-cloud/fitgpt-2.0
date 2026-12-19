@@ -51,3 +51,6 @@ services:
         value: "299"
       - key: PUBLIC_URL
         value: https://fitgpt-2.onrender.com
+      # Who can see the Owner dashboard (comma-separated emails)
+      - key: ADMIN_EMAILS
+        value: thiyagarajanuiuxdesigner1999@gmail.com

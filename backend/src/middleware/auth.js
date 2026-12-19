@@ -25,6 +25,26 @@ async function passwordChangedAt(userId) {
 
 const forgetPasswordChange = (userId) => changedCache.delete(Number(userId));
 
+// Record the day a user was last active, at most once per user per day (in memory), never blocking the request.
+const seenToday = new Map(); // userId -> 'YYYY-MM-DD'
+function markActive(userId) {
+  const day = new Date().toISOString().slice(0, 10);
+  if (seenToday.get(userId) === day) return;
+  seenToday.set(userId, day);
+  query('UPDATE users SET last_active_on=CURRENT_DATE WHERE id=$1 AND last_active_on IS DISTINCT FROM CURRENT_DATE', [userId])
+    .catch((e) => { seenToday.delete(userId); console.error('markActive failed', e.message); });
+}
+
+// Reads the user from the token if there is a valid one, but lets the request through either way.
+function optionalAuth(req, _res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (token) {
+    try { req.userId = Number(jwt.verify(token, process.env.JWT_SECRET).sub); } catch { /* ignore */ }
+  }
+  next();
+}
+
 async function requireAuth(req, _res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
@@ -42,10 +62,11 @@ async function requireAuth(req, _res, next) {
     // Tokens are issued with whole-second iat; a token from the same second as the change is the new one.
     if (changed && payload.iat < changed) return next(new HttpError(401, 'Your password was changed. Please sign in again'));
     req.userId = userId;
+    markActive(userId);
     next();
   } catch (e) {
     next(e);
   }
 }
 
-module.exports = { sign, requireAuth, forgetPasswordChange };
+module.exports = { sign, requireAuth, optionalAuth, forgetPasswordChange };

@@ -6,7 +6,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { HttpError } = require('./lib/http');
-const { requireAuth } = require('./middleware/auth');
+const { requireAuth, optionalAuth } = require('./middleware/auth');
 
 if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is not set. Copy .env.example to .env first.');
@@ -72,6 +72,8 @@ app.use('/grocery', requireAuth, require('./routes/grocery'));
 app.use('/challenges', requireAuth, require('./routes/challenges'));
 app.use('/leaderboard', requireAuth, require('./routes/leaderboard'));
 app.use('/billing', billing.api);
+app.use('/errors', rateLimit({ windowMs: 60 * 1000, limit: 20 }), optionalAuth, require('./routes/errors'));
+app.use('/admin', requireAuth, require('./routes/admin').router);
 const trainer = require('./routes/trainer');
 app.use('/trainer', requireAuth, trainer.router);
 // Public plan links that trainers share with clients (no login).

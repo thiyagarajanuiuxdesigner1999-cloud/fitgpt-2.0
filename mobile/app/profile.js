@@ -8,6 +8,7 @@ import { useAuth } from '../src/auth';
 import RemindersCard from '../src/RemindersCard';
 import { clearReminders } from '../src/reminders';
 import { confirm, notify, openLegal } from '../src/confirm';
+import { downloadMyData } from '../src/exportData';
 
 const GOAL = { build_muscle: 'Build lean muscle', lose_fat: 'Lose fat', get_fit: 'Get fitter', endurance: 'Endurance' };
 
@@ -62,7 +63,9 @@ export default function Profile() {
         ))}
       </Card>
       <Card style={{ gap: 4 }}>
-        {[['lock', 'Change password', () => router.push('/change-password')],
+        {[...(profile.isAdmin ? [['activity', 'Owner dashboard', () => router.push('/owner')]] : []),
+          ['lock', 'Change password', () => router.push('/change-password')],
+          ['download', 'Download my data', async () => { try { await downloadMyData(); } catch (e) { notify("Couldn't download your data", e.message); } }],
           ['shield', 'Privacy Policy', () => openLegal('privacy')],
           ['file-text', 'Terms of Service', () => openLegal('terms')]].map(([ic, l, go]) => (
           <Pressable key={l} onPress={go} style={[s.row, { paddingVertical: 10 }]}>

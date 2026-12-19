@@ -1,17 +1,23 @@
 import { useEffect } from 'react';
+import { Text, View } from 'react-native';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth';
-import { Loading } from '../src/ui';
-import { C } from '../src/theme';
+import { Loading, Button } from '../src/ui';
+import { installErrorHandlers, reportError, setErrorScreen } from '../src/errors';
+import { C, T } from '../src/theme';
+
+installErrorHandlers();
 
 function Gate() {
   const { loading, user } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const pathname = usePathname();
+  useEffect(() => { setErrorScreen(pathname); }, [pathname]);
 
   useEffect(() => {
     if (loading) return;
@@ -43,6 +49,18 @@ function Gate() {
       <Stack.Screen name="food-search" options={{ presentation: 'modal' }} />
       <Stack.Screen name="scan" options={{ presentation: 'modal' }} />
     </Stack>
+  );
+}
+
+// Shown instead of a blank screen when a screen crashes. The error is reported to the server.
+export function ErrorBoundary({ error, retry }) {
+  useEffect(() => { reportError(error); }, [error]);
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 14 }}>
+      <Text style={[T.titleL, { textAlign: 'center' }]}>Something went wrong</Text>
+      <Text style={[T.bodyS, { textAlign: 'center' }]}>We've been told about it and will fix it. Your saved data is safe.</Text>
+      <Button title="Try again" icon="refresh-cw" onPress={retry} />
+    </View>
   );
 }
 

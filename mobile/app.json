@@ -16,13 +16,20 @@
         "LSApplicationQueriesSchemes": [
           "spotify"
         ]
-      }
+      },
+      "buildNumber": "1"
     },
     "android": {
       "package": "app.fitgpt.mobile",
       "permissions": [
-        "android.permission.ACTIVITY_RECOGNITION"
-      ]
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.CAMERA"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A0A0B"
+      },
+      "versionCode": 1
     },
     "plugins": [
       "expo-router",
@@ -49,7 +56,14 @@
       "output": "single",
       "name": "FitGPT 2.0",
       "backgroundColor": "#0A0A0B",
-      "themeColor": "#0A0A0B"
+      "themeColor": "#0A0A0B",
+      "favicon": "./assets/favicon.png"
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A0B"
     }
   }
 }

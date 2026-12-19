@@ -247,3 +247,20 @@ CREATE TABLE IF NOT EXISTS payments (
   paid_at             TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id, created_at);
+
+-- Last day each user opened the app, for daily and weekly active user counts.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_on DATE;
+CREATE INDEX IF NOT EXISTS users_last_active ON users(last_active_on);
+
+-- Errors reported by the app, so problems in the beta can be found and fixed. Kept 30 days.
+CREATE TABLE IF NOT EXISTS client_errors (
+  id          BIGSERIAL PRIMARY KEY,
+  user_id     BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  message     TEXT NOT NULL,
+  stack       TEXT NOT NULL DEFAULT '',
+  screen      TEXT NOT NULL DEFAULT '',
+  platform    TEXT NOT NULL DEFAULT '',
+  app_version TEXT NOT NULL DEFAULT '',
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS client_errors_created ON client_errors(created_at);

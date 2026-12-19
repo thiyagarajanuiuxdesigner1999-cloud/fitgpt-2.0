@@ -13,6 +13,9 @@ AI fitness coach for Android and iOS. Personalised training and nutrition plans,
 
 - **Auth:** sign up, log in, secure token storage, delete account, forgot password (6-digit email code), change password. Changing or resetting a password signs out every other device.
 - **Trainer Pro (payments):** first 4 clients free; Trainer Pro unlocks unlimited clients for 30 days per payment via Razorpay (UPI, cards, net banking). Hosted checkout page, signature-checked confirmation, webhook backup, no double counting. Off until Razorpay keys are set.
+- **Owner dashboard:** for emails in `ADMIN_EMAILS`: total and weekly active users, trainers, Trainer Pro subscriptions, revenue, usage and recent app errors.
+- **Crash reporting:** the app reports its own errors to the server (no paid service), with a friendly "Something went wrong" screen.
+- **Download my data:** Profile → Download my data gives a JSON copy of everything stored.
 - **Privacy Policy and Terms:** public pages at `/privacy` and `/terms` (use the privacy URL in the Play Store listing).
 - **Onboarding (6 steps):** sex and age, height and weight, goal, activity and experience, diet and cuisines, training days. It generates calorie, macro, water and step targets and a weekly split.
 - **Plan engine:** Mifflin-St Jeor TDEE with safe weekly rates (lean bulk at most 0.35 kg/week, cut 0.5 kg/week) and calorie floors.
@@ -126,6 +129,10 @@ These are designed in Figma but not built yet:
 
 - **Tracking:** body scan, Apple Health and Google Fit sync.
 - **Extras:** automatic renewals for Trainer Pro, and a gym plan for many trainers.
+
+## Play Store
+
+Listing text, data safety answers, graphics and the release checklist are in [docs/PLAY_STORE.md](docs/PLAY_STORE.md).
 
 ## Turning on email and payments
 

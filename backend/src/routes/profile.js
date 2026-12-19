@@ -5,10 +5,39 @@ const { query, tx } = require('../db');
 const { ah, parse } = require('../lib/http');
 const { buildPlan } = require('../lib/plan');
 const { getProfile, getActivePlan } = require('../lib/queries');
+const { isAdmin } = require('./admin');
 
 router.get('/', ah(async (req, res) => {
-  const [profile, plan] = await Promise.all([getProfile(req.userId), getActivePlan(req.userId)]);
-  res.json({ profile, plan });
+  const [profile, plan, admin] = await Promise.all([getProfile(req.userId), getActivePlan(req.userId), isAdmin(req.userId)]);
+  res.json({ profile: profile && { ...profile, isAdmin: admin }, plan });
+}));
+
+// Everything stored about the user, as one JSON file (the "copy of your data" in the Privacy Policy).
+const EXPORT_TABLES = [
+  ['plans', 'SELECT * FROM plans WHERE user_id=$1 ORDER BY id'],
+  ['workouts', 'SELECT * FROM workouts WHERE user_id=$1 ORDER BY started_at'],
+  ['workoutSets', 'SELECT s.* FROM workout_sets s JOIN workouts w ON w.id=s.workout_id WHERE w.user_id=$1 ORDER BY s.id'],
+  ['meals', 'SELECT * FROM meal_logs WHERE user_id=$1 ORDER BY log_date, id'],
+  ['water', 'SELECT * FROM water_logs WHERE user_id=$1 ORDER BY log_date, id'],
+  ['steps', 'SELECT * FROM daily_steps WHERE user_id=$1 ORDER BY step_date'],
+  ['weight', 'SELECT * FROM weight_logs WHERE user_id=$1 ORDER BY log_date'],
+  ['sleep', 'SELECT * FROM sleep_logs WHERE user_id=$1 ORDER BY wake_date'],
+  ['coachMessages', 'SELECT role, content, created_at FROM coach_messages WHERE user_id=$1 ORDER BY created_at'],
+  ['groceryList', 'SELECT * FROM grocery_items WHERE user_id=$1 ORDER BY id'],
+  ['challenges', 'SELECT c.title, c.metric, c.target, m.* FROM challenge_members m JOIN challenges c ON c.id=m.challenge_id WHERE m.user_id=$1'],
+  ['trainerClients', 'SELECT * FROM trainer_clients WHERE trainer_id=$1 ORDER BY created_at'],
+  ['subscription', 'SELECT plan, active_until FROM subscriptions WHERE user_id=$1'],
+  ['payments', 'SELECT order_id, payment_id, plan, amount_paise, status, created_at, paid_at FROM payments WHERE user_id=$1 ORDER BY created_at'],
+];
+
+router.get('/export', ah(async (req, res) => {
+  const { rows: acct } = await query('SELECT id, email, full_name, created_at FROM users WHERE id=$1', [req.userId]);
+  const out = { exportedAt: new Date().toISOString(), account: acct[0], profile: await getProfile(req.userId) };
+  for (const [key, sql] of EXPORT_TABLES) {
+    out[key] = (await query(sql, [req.userId])).rows;
+  }
+  res.set('Content-Disposition', 'attachment; filename="fitgpt-my-data.json"');
+  res.json(out);
 }));
 
 const year = new Date().getFullYear();
