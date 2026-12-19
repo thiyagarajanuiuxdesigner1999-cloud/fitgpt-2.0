@@ -31,22 +31,45 @@ export class ApiError extends Error {
   constructor(status, message, details) { super(message); this.status = status; this.details = details; }
 }
 
+// When the server is asleep (free hosting), the first requests get a gateway error page while it starts.
+// Those never reached FitGPT, so they're safe to retry. Screens can show a "waking up" note meanwhile.
+const wakeListeners = new Set();
+let waking = false;
+const setWaking = (v) => { if (waking !== v) { waking = v; wakeListeners.forEach((fn) => fn(v)); } };
+export const onWaking = (fn) => { wakeListeners.add(fn); return () => wakeListeners.delete(fn); };
+const RETRY_DELAYS = [2000, 4000, 6000, 8000, 10000, 12000, 15000]; // about a minute in total
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const isGatewayPage = (res) => [502, 503, 504].includes(res.status) && !(res.headers.get('content-type') || '').includes('application/json');
+
 export async function api(path, { method = 'GET', body, query } = {}) {
   const token = await getToken();
   const qs = query ? '?' + new URLSearchParams(Object.entries(query).filter(([, v]) => v != null)).toString() : '';
   let res;
-  try {
-    res = await fetch(API_URL + path + qs, {
-      method,
-      headers: {
-        'content-type': 'application/json',
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch {
-    throw new ApiError(0, "Can't reach FitGPT. Check your internet connection.");
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(API_URL + path + qs, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      // A failed connection might have reached the server, so only reads are retried.
+      if (method === 'GET' && attempt < 2) { await sleep(1500); continue; }
+      setWaking(false);
+      throw new ApiError(0, "Can't reach FitGPT. Check your internet connection.");
+    }
+    if (isGatewayPage(res) && attempt < RETRY_DELAYS.length) {
+      setWaking(true);
+      await sleep(RETRY_DELAYS[attempt]);
+      continue;
+    }
+    break;
   }
+  setWaking(false);
+  if (isGatewayPage(res)) throw new ApiError(res.status, 'FitGPT is taking too long to start. Please try again in a minute.');
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && token) onUnauthorized();

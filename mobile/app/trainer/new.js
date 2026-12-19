@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { Screen, Card, Button, IconButton, Field, ErrorText, s } from '../../src/ui';
+import { Screen, Card, Button, IconButton, Field, ErrorText, Loading, s } from '../../src/ui';
 import { C, T } from '../../src/theme';
 import { api } from '../../src/api';
 
@@ -45,6 +45,16 @@ export default function NewClient() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (v) => setF((p) => ({ ...p, [k]: v }));
+  // ?edit=<id> reuses this form to change an existing client's details.
+  const { edit } = useLocalSearchParams();
+  const [loaded, setLoaded] = useState(!edit);
+  useEffect(() => {
+    if (!edit) return;
+    api(`/trainer/clients/${edit}`).then((c) => {
+      setF({ name: c.name, phone: c.phone, age: String(c.age), sex: c.sex, heightCm: String(c.heightCm), weightKg: String(c.weightKg), goal: c.goal, level: c.level, days: c.days, sessionMin: c.sessionMin, location: c.location, diet: c.diet, injuries: c.injuries, notes: c.notes });
+      setLoaded(true);
+    }).catch((e) => { setErr(e.message); setLoaded(true); });
+  }, [edit]);
 
   const next = () => {
     const age = Number(f.age), h = Number(f.heightCm), w = Number(f.weightKg);
@@ -58,7 +68,13 @@ export default function NewClient() {
   const build = async () => {
     setErr(''); setBusy(true);
     try {
-      const c = await api('/trainer/clients', { method: 'POST', body: { ...f, age: Number(f.age), heightCm: Number(f.heightCm), weightKg: Number(f.weightKg) } });
+      const body = { ...f, age: Number(f.age), heightCm: Number(f.heightCm), weightKg: Number(f.weightKg) };
+      if (edit) {
+        await api(`/trainer/clients/${edit}`, { method: 'PATCH', body });
+        router.replace(`/trainer/${edit}?saved=1`);
+        return;
+      }
+      const c = await api('/trainer/clients', { method: 'POST', body });
       router.replace(`/trainer/${c.id}?fresh=1`);
     } catch (e) {
       if (e.status === 402) router.replace('/trainer/limit');
@@ -66,12 +82,13 @@ export default function NewClient() {
     } finally { setBusy(false); }
   };
 
+  if (!loaded) return <Loading />;
   return (
     <Screen>
       <View style={s.row}>
         <IconButton icon="chevron-left" onPress={() => (step === 2 ? setStep(1) : router.back())} />
         <View style={{ flex: 1 }}>
-          <Text style={T.titleL}>Add a client</Text>
+          <Text style={T.titleL}>{edit ? 'Edit client' : 'Add a client'}</Text>
           <Text style={T.caption}>{step === 1 ? 'Trainer mode' : `${f.name} · ${f.level}`}</Text>
         </View>
       </View>
@@ -101,10 +118,10 @@ export default function NewClient() {
           <Field label="Notes for the plan (optional)" value={f.notes} onChangeText={set('notes')} placeholder="Works till 7 pm, prefers evening sessions" multiline />
           <Card accent style={[s.row, { gap: 10 }]}>
             <Feather name="star" size={16} color={C.accentLight} />
-            <Text style={[T.bodyS, { flex: 1 }]}>FitGPT builds week 1 from these details. You can review every workout and meal before sharing.</Text>
+            <Text style={[T.bodyS, { flex: 1 }]}>{edit ? "FitGPT redrafts this week's plan with the new details. The week number stays the same." : 'FitGPT builds week 1 from these details. You can review every workout and meal before sharing.'}</Text>
           </Card>
           <ErrorText>{err}</ErrorText>
-          <Button title="Build weekly plan" icon="chevron-right" loading={busy} onPress={build} />
+          <Button title={edit ? 'Save changes' : 'Build weekly plan'} icon={edit ? 'check' : 'chevron-right'} loading={busy} onPress={build} />
         </>
       )}
     </Screen>

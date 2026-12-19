@@ -53,15 +53,39 @@ const WEEK = {
 };
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-function exercise(key, c) {
-  const m = MOVES[key];
-  const injury = (c.injuries || []).find((i) => m[i]);
-  return { name: injury ? m[injury] : m[c.location], sets: m.reps, swapped: Boolean(injury) };
+// 4-week blocks: 1 base, 2 more reps, 3 an extra set, 4 lighter recovery week. Then a new block with heavier weights.
+const PHASES = [
+  { label: 'Base week', tip: 'Learn each movement and pick weights that leave 2–3 reps in reserve.' },
+  { label: 'More reps', tip: 'Same weights as last week, 2 more reps per set.' },
+  { label: 'Extra set', tip: 'Same weights, one extra set on every exercise.' },
+  { label: 'Recovery week', tip: 'Lighter week: fewer sets so the body recovers. Keep the same weights.' },
+];
+const phaseOf = (week) => (Math.max(1, week) - 1) % 4;
+const blockOf = (week) => Math.floor((Math.max(1, week) - 1) / 4) + 1;
+
+// Applies the week's phase to a prescription like "3 × 10", "3 × 8 each side", "3 × 40 s" or "3 × 30 m".
+function progress(reps, week) {
+  const m = /^(\d+) × (\d+)( s| m)?(.*)$/.exec(reps);
+  if (!m) return reps;
+  let sets = Number(m[1]); let n = Number(m[2]); const unit = m[3] || ''; const rest = m[4];
+  const phase = phaseOf(week);
+  if (phase === 1) n += unit === ' s' ? 10 : unit === ' m' ? 10 : 2;
+  if (phase === 2) sets += 1;
+  if (phase === 3) sets = Math.max(2, sets - 1);
+  return `${sets} × ${n}${unit}${rest}`;
 }
 
-function workouts(c) {
+function exercise(key, c, week = 1) {
+  const m = MOVES[key];
+  const injury = (c.injuries || []).find((i) => m[i]);
+  return { name: injury ? m[injury] : m[c.location], sets: progress(m.reps, week), swapped: Boolean(injury) };
+}
+
+function workouts(c, week = 1) {
   const plan = WEEK[c.days] || WEEK[4];
   const notes = [];
+  if (week > 1) notes.push(`Week ${week} · ${PHASES[phaseOf(week)].label}: ${PHASES[phaseOf(week)].tip}`);
+  if (blockOf(week) > 1 && phaseOf(week) === 0) notes.push(`New block ${blockOf(week)}: start every exercise slightly heavier than in block ${blockOf(week) - 1} (about 2.5–5%).`);
   if ((c.injuries || []).includes('knee')) notes.push('Knee-friendly: box squats and low step-ups replace deep squats and lunges.');
   if ((c.injuries || []).includes('back')) notes.push('Back-friendly: glute bridges and supported rows replace heavy hinges.');
   if ((c.injuries || []).includes('shoulder')) notes.push('Shoulder-friendly: floor and landmine presses replace overhead pressing.');
@@ -69,7 +93,7 @@ function workouts(c) {
     const key = plan[i];
     if (key) {
       const s = SESSIONS[key];
-      let list = s.moves.map((k) => exercise(k, c));
+      let list = s.moves.map((k) => exercise(k, c, week));
       if (c.session_min <= 30) list = list.slice(0, 4);
       return { day: d, type: 'workout', name: key === 'lower' && (c.injuries || []).includes('knee') ? 'Lower body · knee-safe' : s.name, minutes: c.session_min, exercises: list };
     }
@@ -112,12 +136,13 @@ const MEALS = {
   ],
 };
 
-function diet(c, t) {
+function diet(c, t, week = 1) {
   const sets = MEALS[c.diet] || MEALS.veg;
   const factor = t.kcal / 1650;
   return DAY.map((d, i) => {
     const meals = sets.map((opts) => {
-      const [meal, time, food, kcal, protein] = opts[i % opts.length];
+      // Rotate the menu each week so clients don't eat the same day twice in a row.
+      const [meal, time, food, kcal, protein] = opts[(i + week - 1) % opts.length];
       return { meal, time, food, kcal: round(kcal * factor, 5), protein: round(protein * factor) };
     });
     // Put any rounding difference on dinner so each day hits the calorie target exactly.
@@ -127,17 +152,20 @@ function diet(c, t) {
   });
 }
 
-function buildClientPlan(c) {
+function buildClientPlan(c, { week = 1 } = {}) {
   const t = targets(c);
-  const w = workouts(c);
+  const w = workouts(c, week);
   return {
-    version: 1,
+    version: 2,
+    weekNumber: week,
+    phase: PHASES[phaseOf(week)].label,
+    block: blockOf(week),
     targets: t,
     week: w.days,
-    diet: diet(c, t),
+    diet: diet(c, t, week),
     notes: w.notes,
     workoutsPerWeek: w.days.filter((d) => d.type === 'workout').length,
   };
 }
 
-module.exports = { buildClientPlan, targets };
+module.exports = { buildClientPlan, targets, progress };

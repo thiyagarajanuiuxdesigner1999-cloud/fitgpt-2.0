@@ -124,8 +124,9 @@ export function Field({ label, error, help, right, ...props }) {
   return (
     <View style={{ gap: 6 }}>
       {label && <Text style={T.label}>{label}</Text>}
-      <View style={[s.field, error && { borderColor: C.danger }]}>
-        <TextInput placeholderTextColor={C.text3} style={[T.body, { color: C.text, flex: 1, paddingVertical: 0 }]} {...props} />
+      <View style={[s.field, props.multiline && { height: undefined, minHeight: 120, alignItems: 'flex-start', paddingVertical: 12 }, error && { borderColor: C.danger }]}>
+        <TextInput placeholderTextColor={C.text3} {...props}
+          style={[T.body, { color: C.text, flex: 1, paddingVertical: 0 }, props.multiline && { minHeight: 96, textAlignVertical: 'top', outlineStyle: 'none' }, props.style]} />
         {right}
       </View>
       {(error || help) && <Text style={[T.caption, error && { color: C.danger }]}>{error || help}</Text>}

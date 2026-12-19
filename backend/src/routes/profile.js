@@ -26,6 +26,8 @@ const EXPORT_TABLES = [
   ['groceryList', 'SELECT * FROM grocery_items WHERE user_id=$1 ORDER BY id'],
   ['challenges', 'SELECT c.title, c.metric, c.target, m.* FROM challenge_members m JOIN challenges c ON c.id=m.challenge_id WHERE m.user_id=$1'],
   ['trainerClients', 'SELECT * FROM trainer_clients WHERE trainer_id=$1 ORDER BY created_at'],
+  ['trainerClientWeeks', 'SELECT w.* FROM trainer_client_weeks w JOIN trainer_clients c ON c.id=w.client_id WHERE c.trainer_id=$1 ORDER BY w.client_id, w.week'],
+  ['feedback', 'SELECT rating, message, screen, created_at FROM feedback WHERE user_id=$1 ORDER BY created_at'],
   ['subscription', 'SELECT plan, active_until FROM subscriptions WHERE user_id=$1'],
   ['payments', 'SELECT order_id, payment_id, plan, amount_paise, status, created_at, paid_at FROM payments WHERE user_id=$1 ORDER BY created_at'],
 ];

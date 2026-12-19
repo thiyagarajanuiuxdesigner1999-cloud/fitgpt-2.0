@@ -13,6 +13,9 @@ AI fitness coach for Android and iOS. Personalised training and nutrition plans,
 
 - **Auth:** sign up, log in, secure token storage, delete account, forgot password (6-digit email code), change password. Changing or resetting a password signs out every other device.
 - **Trainer Pro (payments):** first 4 clients free; Trainer Pro unlocks unlimited clients for 30 days per payment via Razorpay (UPI, cards, net banking). Hosted checkout page, signature-checked confirmation, webhook backup, no double counting. Off until Razorpay keys are set.
+- **Trainer weeks:** clients move week by week in 4-week blocks (base, more reps, extra set, recovery), then a new heavier block. Enter the client's weight to start the next week; calories, protein and the menu update, and weight history is kept. Trainers can edit a client's details.
+- **Beta feedback:** Profile → Send feedback (star rating + message), shown on the Owner dashboard.
+- **Slow server starts:** when the free server is waking up, the app retries for about a minute and shows "Waking up FitGPT…" instead of an error.
 - **Owner dashboard:** for emails in `ADMIN_EMAILS`: total and weekly active users, trainers, Trainer Pro subscriptions, revenue, usage and recent app errors.
 - **Crash reporting:** the app reports its own errors to the server (no paid service), with a friendly "Something went wrong" screen.
 - **Download my data:** Profile → Download my data gives a JSON copy of everything stored.
@@ -101,6 +104,9 @@ Run the web build locally with `cd mobile && npm run build:web`; the API serves 
 | GET / POST | `/billing/status`, `/billing/order` | Trainer Pro status; start a Razorpay payment |
 | POST | `/billing/verify`, `/billing/webhook` | Confirm a payment (checkout signature or Razorpay webhook) |
 | GET | `/pay/:orderId`, `/privacy`, `/terms` | Hosted checkout page and legal pages |
+| PATCH / POST | `/trainer/clients/:id`, `/trainer/clients/:id/next-week` | Edit a client; start the next week with a new weight |
+| POST | `/feedback`, `/errors` | Tester feedback; app crash reports |
+| GET | `/me/export`, `/admin/metrics`, `/admin/errors`, `/admin/feedback` | Download my data; owner dashboard |
 | GET / PUT / DELETE | `/me`, `/me/profile` | Profile and plan (PUT regenerates the plan) |
 | PATCH | `/me/step-goal` | Change the daily step goal |
 | GET | `/today?date=` | Home dashboard in one call |

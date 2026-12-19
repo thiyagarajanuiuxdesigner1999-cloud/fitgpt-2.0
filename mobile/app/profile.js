@@ -64,6 +64,7 @@ export default function Profile() {
       </Card>
       <Card style={{ gap: 4 }}>
         {[...(profile.isAdmin ? [['activity', 'Owner dashboard', () => router.push('/owner')]] : []),
+          ['message-circle', 'Send feedback', () => router.push('/feedback?from=/profile')],
           ['lock', 'Change password', () => router.push('/change-password')],
           ['download', 'Download my data', async () => { try { await downloadMyData(); } catch (e) { notify("Couldn't download your data", e.message); } }],
           ['shield', 'Privacy Policy', () => openLegal('privacy')],

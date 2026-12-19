@@ -23,14 +23,15 @@ export default function Owner() {
   const router = useRouter();
   const [m, setM] = useState(null);
   const [errs, setErrs] = useState([]);
+  const [fb, setFb] = useState(null);
   const [err, setErr] = useState('');
   const [open, setOpen] = useState(null);
 
   const load = useCallback(async () => {
     try {
       setErr('');
-      const [metrics, e] = await Promise.all([api('/admin/metrics'), api('/admin/errors')]);
-      setM(metrics); setErrs(e.errors);
+      const [metrics, e, f] = await Promise.all([api('/admin/metrics'), api('/admin/errors'), api('/admin/feedback')]);
+      setM(metrics); setErrs(e.errors); setFb(f);
     } catch (e) { setErr(e.message); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -88,6 +89,28 @@ export default function Owner() {
               <Text style={T.caption}>Today</Text>
             </View>
           </Card>
+
+          <SectionHeader title="Tester feedback" />
+          {fb && fb.items.length > 0 ? (
+            <>
+              <Card style={[s.row, { gap: 10 }]}>
+                <Feather name="star" size={18} color={C.carbs} />
+                <Text style={T.bodyS}>{fb.averageRating30d ? `${fb.averageRating30d} / 5 average` : 'No ratings yet'} · {fb.count30d} message{fb.count30d === 1 ? '' : 's'} in 30 days</Text>
+              </Card>
+              {fb.items.slice(0, 15).map((f, i) => (
+                <Card key={i} style={{ gap: 4 }}>
+                  <View style={[s.row, { gap: 8 }]}>
+                    <Text style={[T.titleS, { flex: 1 }]}>{f.name || 'Deleted user'}</Text>
+                    {f.rating ? <Text style={[T.caption, { color: C.carbs }]}>{'★'.repeat(f.rating)}{'☆'.repeat(5 - f.rating)}</Text> : null}
+                  </View>
+                  <Text style={T.bodyS}>{f.message}</Text>
+                  <Text style={T.caption}>{f.email || ''}{f.screen ? ` · from ${f.screen}` : ''} · {new Date(f.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Text>
+                </Card>
+              ))}
+            </>
+          ) : (
+            <Card><Text style={T.bodyS}>No feedback yet. Testers can send it from Profile → Send feedback.</Text></Card>
+          )}
 
           <SectionHeader title="Recent app errors" />
           {errs.length === 0 ? (

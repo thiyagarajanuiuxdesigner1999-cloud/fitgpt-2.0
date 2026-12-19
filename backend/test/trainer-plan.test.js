@@ -32,3 +32,21 @@ test('home clients get equipment-free exercises', () => {
   const p = buildClientPlan({ ...base, location: 'home' });
   assert.ok(p.week.flatMap((d) => d.exercises.map((e) => e.name)).includes('Push-up'));
 });
+
+test('weekly progression: more reps, extra set, recovery, then a new block', () => {
+  const { progress } = require('../src/lib/trainer-plan');
+  assert.deepStrictEqual([1, 2, 3, 4, 5].map((w) => progress('3 × 10', w)), ['3 × 10', '3 × 12', '4 × 10', '2 × 10', '3 × 10']);
+  assert.strictEqual(progress('3 × 8 each side', 2), '3 × 10 each side');
+  assert.strictEqual(progress('3 × 40 s', 2), '3 × 50 s');
+  assert.strictEqual(progress('2 × 12 each', 4), '2 × 12 each');
+  const w5 = buildClientPlan(base, { week: 5 });
+  assert.strictEqual(w5.block, 2);
+  assert.ok(w5.notes.some((n) => n.startsWith('New block 2')));
+  assert.strictEqual(buildClientPlan(base, { week: 2 }).phase, 'More reps');
+});
+
+test('menu rotates each week but still adds up', () => {
+  const w1 = buildClientPlan(base, { week: 1 }); const w2 = buildClientPlan(base, { week: 2 });
+  assert.notStrictEqual(w1.diet[0].meals[0].food, w2.diet[0].meals[0].food);
+  for (const d of w2.diet) assert.strictEqual(d.meals.reduce((a, m) => a + m.kcal, 0), w2.targets.kcal);
+});

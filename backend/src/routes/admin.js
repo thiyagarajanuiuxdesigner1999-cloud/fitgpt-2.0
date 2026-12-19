@@ -56,4 +56,12 @@ router.get('/errors', requireAdmin, ah(async (_req, res) => {
   res.json({ errors: rows.map((r) => ({ message: r.message, screen: r.screen, platform: r.platform, appVersion: r.app_version, count: r.n, lastSeen: r.last_seen, stack: r.stack.slice(0, 1500) })) });
 }));
 
+router.get('/feedback', requireAdmin, ah(async (_req, res) => {
+  const { rows } = await query(
+    `SELECT f.rating, f.message, f.screen, f.platform, f.created_at, u.full_name, u.email
+       FROM feedback f LEFT JOIN users u ON u.id=f.user_id ORDER BY f.created_at DESC LIMIT 50`);
+  const avg = await one("SELECT round(avg(rating)::numeric, 1)::float avg, count(*)::int n FROM feedback WHERE created_at > now() - interval '30 days'");
+  res.json({ averageRating30d: avg.avg, count30d: avg.n, items: rows.map((r) => ({ rating: r.rating, message: r.message, screen: r.screen, platform: r.platform, createdAt: r.created_at, name: r.full_name, email: r.email })) });
+}));
+
 module.exports = { router, isAdmin };

@@ -72,7 +72,7 @@ export default function TrainerClients() {
                     <Text style={T.titleS}>{c.name}</Text>
                     <Text style={T.caption}>{GOALS[c.goal]} · {c.days} days/week · {c.kcal.toLocaleString('en-IN')} kcal</Text>
                   </View>
-                  <Pill label="Week 1" color={C.accent} />
+                  <Pill label={`Week ${c.week || 1}`} color={C.accent} />
                   <Feather name="chevron-right" size={18} color={C.text3} />
                 </Pressable>
               ))}

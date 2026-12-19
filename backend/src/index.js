@@ -74,6 +74,7 @@ app.use('/leaderboard', requireAuth, require('./routes/leaderboard'));
 app.use('/billing', billing.api);
 app.use('/errors', rateLimit({ windowMs: 60 * 1000, limit: 20 }), optionalAuth, require('./routes/errors'));
 app.use('/admin', requireAuth, require('./routes/admin').router);
+app.use('/feedback', requireAuth, rateLimit({ windowMs: 60 * 60 * 1000, limit: 20 }), require('./routes/feedback'));
 const trainer = require('./routes/trainer');
 app.use('/trainer', requireAuth, trainer.router);
 // Public plan links that trainers share with clients (no login).

@@ -27,7 +27,7 @@ export default function SharedPlan() {
         <>
           <View style={{ gap: 4 }}>
             <Text style={T.bodyS}>Hi {d.clientFirstName},</Text>
-            <Text style={T.display}>Your week 1 plan</Text>
+            <Text style={T.display}>Your week {d.week || 1} plan</Text>
           </View>
           <Card accent style={[s.row, { gap: 12 }]}>
             <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: C.accent, backgroundColor: 'rgba(255,106,0,0.14)', alignItems: 'center', justifyContent: 'center' }}>

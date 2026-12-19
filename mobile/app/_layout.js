@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
@@ -8,6 +8,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth';
 import { Loading, Button } from '../src/ui';
 import { installErrorHandlers, reportError, setErrorScreen } from '../src/errors';
+import { onWaking } from '../src/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { C, T } from '../src/theme';
 
 installErrorHandlers();
@@ -52,6 +54,20 @@ function Gate() {
   );
 }
 
+// A small note at the top while the server is starting up, so slow first loads don't look broken.
+function WakingBanner() {
+  const [on, setOn] = useState(false);
+  useEffect(() => onWaking(setOn), []);
+  if (!on) return null;
+  return (
+    <SafeAreaView edges={['top']} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', zIndex: 50 }}>
+      <View style={{ marginTop: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border }}>
+        <Text style={[T.caption, { color: C.text }]}>Waking up FitGPT… this can take up to a minute</Text>
+      </View>
+    </SafeAreaView>
+  );
+}
+
 // Shown instead of a blank screen when a screen crashes. The error is reported to the server.
 export function ErrorBoundary({ error, retry }) {
   useEffect(() => { reportError(error); }, [error]);
@@ -70,6 +86,7 @@ export default function RootLayout() {
       <AuthProvider>
         <StatusBar style="light" />
         <Gate />
+        <WakingBanner />
       </AuthProvider>
     </SafeAreaProvider>
   );

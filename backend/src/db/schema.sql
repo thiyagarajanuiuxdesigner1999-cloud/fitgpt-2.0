@@ -264,3 +264,27 @@ CREATE TABLE IF NOT EXISTS client_errors (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS client_errors_created ON client_errors(created_at);
+
+-- Trainer clients move week by week. Each finished week (its weight and plan) is kept as history.
+ALTER TABLE trainer_clients ADD COLUMN IF NOT EXISTS week INT NOT NULL DEFAULT 1;
+ALTER TABLE trainer_clients ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
+CREATE TABLE IF NOT EXISTS trainer_client_weeks (
+  client_id  BIGINT NOT NULL REFERENCES trainer_clients(id) ON DELETE CASCADE,
+  week       INT NOT NULL,
+  weight_kg  NUMERIC(5,1) NOT NULL,
+  plan       JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (client_id, week)
+);
+
+-- Feedback from beta testers, sent from inside the app.
+CREATE TABLE IF NOT EXISTS feedback (
+  id         BIGSERIAL PRIMARY KEY,
+  user_id    BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  rating     INT CHECK (rating BETWEEN 1 AND 5),
+  message    TEXT NOT NULL,
+  screen     TEXT NOT NULL DEFAULT '',
+  platform   TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS feedback_created ON feedback(created_at);
